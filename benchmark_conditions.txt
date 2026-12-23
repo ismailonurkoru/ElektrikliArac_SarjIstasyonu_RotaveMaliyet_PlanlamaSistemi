@@ -1,0 +1,22 @@
+DENEY KOŞULLARI — EV Rota ve Şarj Planlayıcı
+Tarih                : 2026-12-11 22:16
+İşletim sistemi      : Windows 11 10.0 (amd64)
+Java sürümü          : 25 — OpenJDK 64-Bit Server VM
+İşlemci çekirdeği    : 16
+Maks. heap           : 4022 MB
+JVM                  : Oracle Corporation 25+36-3489
+
+Graf üretimi         : GraphGenerator.generateConnectedGraph(n, tohum = 42 + n)
+Düğüm sayıları       : [100, 1000, 5000, 10000, 50000] (köprü istasyonları eklenebildiği için gerçek sayı biraz fazla olabilir)
+Sorgu                : düğüm 0 (sol-alt köşe) -> düğüm n-1 (sağ-üst köşe)
+Batarya              : kapasite 60.0 kWh, başlangıç 25.0 kWh, 1 kWh ayrıklaştırma
+Kenar enerjisi       : mesafe(km) x 0.16-0.24 kWh/km x trafik 1.00-1.25 (>= öklid x 0.15)
+Şarj fiyatı          : 6.50 - 14.50 TL/kWh (düzgün dağılım), şarj ünitesi olasılığı %80
+Isınma (warm-up)     : 2.000 düğümlük grafta 40 tekrar (JIT derlemesi için)
+Süre ölçümü          : System.nanoTime(), tekrar sayısı 5-21, MEDYAN değer raporlanır
+Bellek ölçümü        : ThreadMXBean.getCurrentThreadAllocatedBytes() (iş parçacığı başına ayrılan heap baytı)
+Çözüm kalitesi       : her ölçekte 10 rastgele (başlangıç, hedef) sorgusu, tohum 7 x n
+                       (Greedy sapması ve A*'ın Dijkstra'ya göre taranan düğüm tasarrufu bu sorgularda ortalanır)
+Deney 3              : K = 3..40 durak, B = 30 kWh, segment 3-9 kWh, tohum 2026, Backtracking düğüm limiti 40.000.000
+Deney 4              : 10.000 düğümlük graf, B = 40..300 kWh
+Toplam süre          : 2.4 s
