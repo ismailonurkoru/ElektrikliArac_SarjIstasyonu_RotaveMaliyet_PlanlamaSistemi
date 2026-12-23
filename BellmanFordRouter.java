@@ -27,6 +27,18 @@ public class BellmanFordRouter {
     public static final String NAME = "Bellman-Ford";
 
     private int lastPassCount;
+    private boolean recordPasses = false;
+    private Map<Integer, int[]> lastNodePasses = Collections.emptyMap();
+
+    /** Açılırsa her düğümün değerinin ilk ve son değiştiği tur kaydedilir — yalnızca arayüzdeki animasyon için. */
+    public void setRecordPasses(boolean record) {
+        this.recordPasses = record;
+    }
+
+    /** Düğüm id -> {ilk ulaşıldığı tur, değerinin son değiştiği tur} (recordPasses açıksa). */
+    public Map<Integer, int[]> getLastNodePasses() {
+        return lastNodePasses;
+    }
 
     public RouteResult findMinimumEnergyRoute(Graph graph, int startId, int targetId) {
         if (!graph.containsNode(startId) || !graph.containsNode(targetId)) {
@@ -71,6 +83,9 @@ public class BellmanFordRouter {
 
         long relaxations = 0;
         int passes = 0;
+        double[] before = recordPasses ? dist.clone() : null;
+        int[] firstPass = recordPasses ? new int[vCount] : null;
+        int[] finalPass = recordPasses ? new int[vCount] : null;
         for (int pass = 1; pass <= vCount - 1; pass++) {
             boolean changed = false;
             for (int e = 0; e < k; e++) {
@@ -87,6 +102,17 @@ public class BellmanFordRouter {
                 }
             }
             passes++;
+            if (recordPasses) {
+                for (int v = 0; v < vCount; v++) {
+                    if (dist[v] != before[v]) {
+                        if (firstPass[v] == 0) {
+                            firstPass[v] = pass;
+                        }
+                        finalPass[v] = pass;
+                        before[v] = dist[v];
+                    }
+                }
+            }
             if (!changed) {
                 break; // Tablo sabitlendi: erken sonlandırma
             }
@@ -101,6 +127,16 @@ public class BellmanFordRouter {
             }
         }
         lastPassCount = passes;
+        if (recordPasses) {
+            Map<Integer, int[]> rec = new HashMap<>(vCount * 2);
+            for (Map.Entry<Integer, Integer> en : indexOf.entrySet()) {
+                int v = en.getValue();
+                if (dist[v] != Double.POSITIVE_INFINITY) {
+                    rec.put(en.getKey(), new int[]{firstPass[v], finalPass[v]});
+                }
+            }
+            lastNodePasses = rec;
+        }
 
         boolean found = dist[t] != Double.POSITIVE_INFINITY;
         RouteResult.PathData pd = found

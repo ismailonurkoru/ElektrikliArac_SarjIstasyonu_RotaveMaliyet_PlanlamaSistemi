@@ -40,5 +40,6 @@ sonuçları için **[RAPOR.md](RAPOR.md)** dosyasına bakın.
 | `BenchmarkRunner` | Deneyler ve CSV çıktıları |
 | `AlgorithmCatalog` | Algoritmaların özet bilgileri (arayüz için) |
 | `EvPlannerGUI`, `OverviewPage`, `ComparePage`, `DpTablePage`, `BenchmarkPanel` | Arayüz sekmeleri |
-| `ComplexityPage`, `SearchAnimationPanel` | Karmaşıklık sekmesi, Dijkstra/A* arama animasyonu |
+| `ComplexityPage`, `SearchAnimationPanel` | Karmaşıklık sekmesi, üç rota algoritmasının arama animasyonu |
+| `ChargeAnimationPanel` | Greedy ve DP şarj planı animasyonu |
 | `TurkeyMapPanel`, `Charts`, `UiTheme`, `PlanSnapshot` | Harita, grafikler, tema, hesaplama sonucu |

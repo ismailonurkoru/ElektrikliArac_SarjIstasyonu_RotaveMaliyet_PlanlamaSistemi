@@ -24,6 +24,8 @@ public final class PlanSnapshot {
     /** Arama animasyonu için düğümlerin işlenme sırası (zaman ölçümünden ayrı bir çalıştırmada kaydedilir). */
     public List<Integer> dijkstraVisitOrder = List.of();
     public List<Integer> aStarVisitOrder = List.of();
+    /** Bellman-Ford animasyonu için düğüm id -> {ilk ulaşıldığı tur, değerinin son değiştiği tur}. */
+    public java.util.Map<Integer, int[]> bellmanFordNodePasses = java.util.Map.of();
 
     public PlanSnapshot(Graph graph, int startId, int targetId, double maxBatteryKwh, double initialBatteryKwh,
                         RouteResult dijkstra, RouteResult aStar, RouteResult bellmanFord, int bellmanFordPasses,
@@ -68,6 +70,10 @@ public final class PlanSnapshot {
         AStarRouter aRec = new AStarRouter();
         aRec.setRecordVisits(true);
         aRec.findMinimumEnergyRoute(graph, startId, targetId);
+        BellmanFordRouter bRec = new BellmanFordRouter();
+        bRec.setRecordPasses(true);
+        bRec.findMinimumEnergyRoute(graph, startId, targetId);
+        snap.bellmanFordNodePasses = bRec.getLastNodePasses();
         snap.dijkstraVisitOrder = dRec.getLastVisitOrder();
         snap.aStarVisitOrder = aRec.getLastVisitOrder();
         return snap;

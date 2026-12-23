@@ -18,14 +18,16 @@ import javax.swing.JPanel;
 import javax.swing.Timer;
 
 /**
- * "Arama nasıl ilerliyor?" animasyonu: Dijkstra ve A*'ın düğümleri hangi sırayla işlediğini yan yana gösterir.
- * Dijkstra başlangıç etrafında her yöne eşit genişlerken, A* sezgisel tahmin sayesinde hedefe doğru ilerler
- * ve daha az düğüm işleyerek aynı rotayı bulur.
+ * "Arama nasıl ilerliyor?" animasyonu: üç rota algoritmasını yan yana gösterir.
+ * Dijkstra başlangıç etrafında her yöne genişler, A* sezgisel tahmin sayesinde hedefe doğru ilerler ve daha az
+ * düğüm işler. Bellman-Ford düğümleri sırayla kesinleştirmez; her turda tüm kenarları gevşetir ve değerler
+ * hiç değişmeyene kadar sürer.
  */
 public class SearchAnimationPanel extends JPanel {
 
     private final SearchCanvas left = new SearchCanvas("Dijkstra", UiTheme.C_DIJKSTRA);
     private final SearchCanvas right = new SearchCanvas("A*", UiTheme.C_ASTAR);
+    private final SearchCanvas bellman = new SearchCanvas("Bellman-Ford", UiTheme.C_BELLMAN);
     private final UiTheme.ActionButton playButton = new UiTheme.ActionButton("Animasyonu oynat", UiTheme.ButtonKind.PRIMARY);
     private final JLabel info = UiTheme.label(" ", UiTheme.FONT_SMALL, UiTheme.TEXT_2);
     private final Timer timer;
@@ -42,10 +44,11 @@ public class SearchAnimationPanel extends JPanel {
         controls.add(info);
         add(controls, BorderLayout.NORTH);
 
-        JPanel canvases = new JPanel(new GridLayout(1, 2, 12, 0));
+        JPanel canvases = new JPanel(new GridLayout(1, 3, 12, 0));
         canvases.setOpaque(false);
         canvases.add(left);
         canvases.add(right);
+        canvases.add(bellman);
         canvases.setPreferredSize(new Dimension(600, 300));
         add(canvases, BorderLayout.CENTER);
 
@@ -78,18 +81,23 @@ public class SearchAnimationPanel extends JPanel {
         if (s == null || !s.routeFound()) {
             left.setData(null, null, null, -1, -1);
             right.setData(null, null, null, -1, -1);
+            bellman.setData(null, null, null, -1, -1);
+            bellman.setPasses(null, 0);
+            playButton.setEnabled(false);
             info.setText(" ");
             return;
         }
         left.setData(s.graph, s.dijkstraVisitOrder, s.aStar.getPath(), s.startId, s.targetId);
         right.setData(s.graph, s.aStarVisitOrder, s.aStar.getPath(), s.startId, s.targetId);
+        bellman.setData(s.graph, null, s.bellmanFord.getPath(), s.startId, s.targetId);
+        bellman.setPasses(s.bellmanFordNodePasses, s.bellmanFordPasses);
+        playButton.setEnabled(true);
         maxLen = Math.max(1, Math.max(s.dijkstraVisitOrder.size(), s.aStarVisitOrder.size()));
         int d = s.dijkstraVisitOrder.size();
         int a = s.aStarVisitOrder.size();
-        info.setText(d > 0 && a < d
-                ? "İki algoritma aynı hızda (her karede aynı sayıda düğüm) ilerler. A* hedefe yöneldiği için %"
-                + UiTheme.fmt(100.0 * (d - a) / d, 0) + " daha az düğümle bitirir."
-                : "İki algoritma aynı hızda ilerler; bu sorguda taranan düğüm sayıları birbirine yakın.");
+        info.setText((d > 0 && a < d ? "A*, Dijkstra'dan %" + UiTheme.fmt(100.0 * (d - a) / d, 0) + " daha az düğüm işler. "
+                : "Dijkstra ve A* bu sorguda benzer sayıda düğüm işler. ")
+                + "Bellman-Ford tur tur ilerler: koyu = değeri değişebilir, açık = kesinleşti.");
         push();
     }
 
@@ -97,6 +105,7 @@ public class SearchAnimationPanel extends JPanel {
         int shown = (int) Math.round(progress * maxLen);
         left.setShown(shown);
         right.setShown(shown);
+        bellman.setPassShown((int) Math.round(progress * bellman.passCount));
     }
 
     // ===================================================================== tuval
@@ -112,6 +121,9 @@ public class SearchAnimationPanel extends JPanel {
         private int shown;
         private double minX, maxX, minY, maxY;
         private final Map<Integer, Integer> rank = new HashMap<>();
+        private Map<Integer, int[]> passes; // Bellman-Ford: düğüm -> {ilk tur, son değiştiği tur}
+        private int passCount;
+        private int passShown;
 
         SearchCanvas(String name, Color color) {
             this.name = name;
@@ -139,6 +151,17 @@ public class SearchAnimationPanel extends JPanel {
                     maxY = Math.max(maxY, n.getY());
                 }
             }
+            repaint();
+        }
+
+        void setPasses(Map<Integer, int[]> passes, int passCount) {
+            this.passes = passes;
+            this.passCount = passCount;
+            repaint();
+        }
+
+        void setPassShown(int pass) {
+            this.passShown = pass;
             repaint();
         }
 
@@ -177,7 +200,8 @@ public class SearchAnimationPanel extends JPanel {
             g2.drawRoundRect(0, 0, w - 1, h - 1, 12, 12);
 
             int visited = Math.min(shown, order.size());
-            boolean done = shown >= order.size() && !order.isEmpty();
+            boolean byPass = passes != null;
+            boolean done = byPass ? passShown >= passCount : shown >= order.size() && !order.isEmpty();
 
             // Başlık
             g2.setColor(color);
@@ -187,7 +211,8 @@ public class SearchAnimationPanel extends JPanel {
             g2.drawString(name, 28, 21);
             g2.setFont(UiTheme.FONT_SMALL);
             FontMetrics fm = g2.getFontMetrics();
-            String cnt = "işlenen düğüm: " + UiTheme.fmtInt(visited) + (done ? "  ·  bitti" : "");
+            String cnt = byPass ? "tur: " + passShown + " / " + passCount + (done ? "  ·  bitti" : "")
+                    : "işlenen düğüm: " + UiTheme.fmtInt(visited) + (done ? "  ·  bitti" : "");
             g2.setColor(done ? UiTheme.TEXT : UiTheme.TEXT_2);
             g2.drawString(cnt, w - fm.stringWidth(cnt) - 12, 21);
 
@@ -223,8 +248,10 @@ public class SearchAnimationPanel extends JPanel {
                 Integer rk = rank.get(a.getId());
                 double x = sx(a.getX(), w);
                 double y = sy(a.getY(), h);
-                if (rk != null && rk < visited) {
-                    boolean isFresh = !done && rk >= visited - frontier;
+                int[] ps = byPass ? passes.get(a.getId()) : null;
+                boolean reached = byPass ? ps != null && ps[0] <= passShown : rk != null && rk < visited;
+                if (reached) {
+                    boolean isFresh = !done && (byPass ? ps[1] >= passShown && ps[1] > 0 : rk >= visited - frontier);
                     g2.setColor(isFresh ? fresh : old);
                     double rr = isFresh ? r * 1.5 : r;
                     g2.fill(new Ellipse2D.Double(x - rr, y - rr, 2 * rr, 2 * rr));

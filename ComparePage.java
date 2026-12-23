@@ -43,6 +43,7 @@ public class ComparePage extends JPanel {
     private final Charts.MetricBars mCTime = new Charts.MetricBars();
     private final Charts.MetricBars mCMem = new Charts.MetricBars();
     private final Charts.BatteryProfileChart battery = new Charts.BatteryProfileChart();
+    private final ChargeAnimationPanel chargeAnimation = new ChargeAnimationPanel();
 
     private final UiTheme.NavTab routeTab = new UiTheme.NavTab("a", "Rota");
     private final UiTheme.NavTab chargeTab = new UiTheme.NavTab("b", "Şarj");
@@ -101,7 +102,8 @@ public class ComparePage extends JPanel {
         lower.add(chargeMetrics, BorderLayout.WEST);
         lower.add(batteryBox, BorderLayout.CENTER);
         JPanel chargeBody = UiTheme.stack(12, chargeBanner, chargeCards, divider(),
-                UiTheme.label("Sayılarla karşılaştırma ve batarya grafiği", UiTheme.FONT_H3, UiTheme.TEXT), lower);
+                UiTheme.label("Sayılarla karşılaştırma ve batarya grafiği", UiTheme.FONT_H3, UiTheme.TEXT), lower, divider(),
+                UiTheme.label("Şarj planı nasıl kuruluyor?", UiTheme.FONT_H3, UiTheme.TEXT), chargeAnimation);
         chargeSection = UiTheme.section("Bulunan rotada en ucuz şarj planı", "Aynı problem, iki farklı yöntem", chargeBody);
         page.addRow(chargeSection, 0);
         page.finish();
@@ -153,6 +155,7 @@ public class ComparePage extends JPanel {
         clearBars(mCMem, "Ayrılan bellek");
         battery.setData(List.of(), 0, List.of(), List.of(), List.of());
         animation.update((PlanSnapshot) null);
+        chargeAnimation.update((PlanSnapshot) null);
     }
 
     private static void clearBars(Charts.MetricBars bars, String title) {
@@ -170,6 +173,7 @@ public class ComparePage extends JPanel {
         }
         routeTitle.setText(title);
         animation.update(s);
+        chargeAnimation.update(s);
         RouteResult d = s.dijkstra;
         RouteResult a = s.aStar;
         RouteResult b = s.bellmanFord;
