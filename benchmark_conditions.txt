@@ -1,9 +1,9 @@
 DENEY KOŞULLARI — EV Rota ve Şarj Planlayıcı
-Tarih                : 2026-12-11 22:16
+Tarih                : 2026-12-23 14:26
 İşletim sistemi      : Windows 11 10.0 (amd64)
 Java sürümü          : 25 — OpenJDK 64-Bit Server VM
-İşlemci çekirdeği    : 16
-Maks. heap           : 4022 MB
+İşlemci çekirdeği    : 24
+Maks. heap           : 8124 MB
 JVM                  : Oracle Corporation 25+36-3489
 
 Graf üretimi         : GraphGenerator.generateConnectedGraph(n, tohum = 42 + n)
@@ -19,4 +19,4 @@ Bellek ölçümü        : ThreadMXBean.getCurrentThreadAllocatedBytes() (iş pa
                        (Greedy sapması ve A*'ın Dijkstra'ya göre taranan düğüm tasarrufu bu sorgularda ortalanır)
 Deney 3              : K = 3..40 durak, B = 30 kWh, segment 3-9 kWh, tohum 2026, Backtracking düğüm limiti 40.000.000
 Deney 4              : 10.000 düğümlük graf, B = 40..300 kWh
-Toplam süre          : 2.4 s
+Toplam süre          : 2.1 s

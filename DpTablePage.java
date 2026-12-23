@@ -29,7 +29,7 @@ public class DpTablePage extends JPanel {
     private final JLabel heatTitle = UiTheme.label("DP tablosu", UiTheme.FONT_H2, UiTheme.TEXT);
     private final UiTheme.StatTile tK = new UiTheme.StatTile("Durak sayısı (K)", UiTheme.C_DP);
     private final UiTheme.StatTile tB = new UiTheme.StatTile("Batarya adımı (B+1)", UiTheme.C_DP);
-    private final UiTheme.StatTile tCells = new UiTheme.StatTile("Doldurulan hücre (K×(B+1))", UiTheme.C_DP);
+    private final UiTheme.StatTile tCells = new UiTheme.StatTile("Hücre: K×(B+1)", UiTheme.C_DP);
     private final UiTheme.StatTile tTime = new UiTheme.StatTile("DP süresi", UiTheme.C_DP);
 
     public DpTablePage() {
@@ -39,33 +39,26 @@ public class DpTablePage extends JPanel {
 
         // Sol: açıklama
         String html = ""
-                + "<div style='font-size:10px;color:#5B6576'>PROBLEM</div>"
-                + "Rota üzerindeki her durakta <b>kaç kWh şarj alınmalı</b> ki batarya hiç bitmesin ve toplam ücret en az olsun?"
-                + "<br><br><div style='font-size:10px;color:#5B6576'>DURUM (ALT PROBLEM)</div>"
-                + "<b>dp[i][b]</b> = <i>i</i>. duraktan <i>b</i> kWh bataryayla ayrılmanın en düşük toplam maliyeti (TL)."
-                + "<br><br><div style='font-size:10px;color:#5B6576'>GEÇİŞLER</div>"
-                + "<b>Şarj</b> (istasyonda ünite varsa):<br>&nbsp;&nbsp;dp[i][b] = min( dp[i][b], dp[i][b−1] + fiyat<sub>i</sub> )"
-                + "<br><b>Sürüş</b> (i → i+1, e<sub>i</sub> kWh harcanır):<br>&nbsp;&nbsp;dp[i+1][b−e<sub>i</sub>] = min( …, dp[i][b] )"
-                + "<br><br><div style='font-size:10px;color:#5B6576'>BAŞLANGIÇ VE CEVAP</div>"
-                + "dp[0][başlangıç şarjı] = 0, diğerleri ∞.<br>Cevap = min<sub>b</sub> dp[K−1][b]. Kararlar geri izleme (backtracking) tablosundan okunur."
-                + "<br><br><div style='font-size:10px;color:#5B6576'>NEDEN DP?</div>"
-                + "Aynı (durak, batarya) durumuna çok farklı şarj geçmişinden ulaşılabilir. Kaba kuvvet bu durumları tekrar tekrar "
-                + "hesaplar ve <b>O(B<sup>K</sup>)</b> sürer; DP her durumu <b>bir kez</b> hesaplar: <b>O(K·B)</b>. "
-                + "Greedy ise sadece bir sonraki istasyona baktığı için optimal sonucu garanti etmez."
-                + "<br><br><div style='font-size:10px;color:#5B6576'>PROJEDEKİ DİĞER DP</div>"
-                + "<b>Bellman-Ford</b> da bir DP'dir: d<sub>k</sub>(v) = min( d<sub>k−1</sub>(v), d<sub>k−1</sub>(u) + w(u,v) ) — "
-                + "en fazla k kenarla v'ye ulaşmanın en düşük enerjisi.";
-        JLabel explain = UiTheme.wrapLabel(html, 242, UiTheme.FONT_SMALL, UiTheme.TEXT);
+                + "<div style='font-size:10px;font-weight:bold;color:#2348C4'>DURUM (ALT PROBLEM)</div>"
+                + "<b>dp[i][b]</b> = <i>i</i>. duraktan <i>b</i> kWh ile ayrılmanın en düşük maliyeti (TL)."
+                + "<br><br><div style='font-size:10px;font-weight:bold;color:#2348C4'>GEÇİŞLER</div>"
+                + "<b>Şarj</b> (ünite varsa):<br>&nbsp;&nbsp;dp[i][b] = min( dp[i][b], dp[i][b−1] + fiyat<sub>i</sub> )"
+                + "<br><b>Sürüş</b> (e<sub>i</sub> kWh harcanır):<br>&nbsp;&nbsp;dp[i+1][b−e<sub>i</sub>] = min( …, dp[i][b] )"
+                + "<br><br><div style='font-size:10px;font-weight:bold;color:#2348C4'>BAŞLANGIÇ VE CEVAP</div>"
+                + "dp[0][başlangıç şarjı] = 0, diğerleri ∞.<br>Cevap = min<sub>b</sub> dp[K−1][b]."
+                + "<br><br><div style='font-size:10px;font-weight:bold;color:#2348C4'>NEDEN DP?</div>"
+                + "Her (durak, batarya) durumu <b>bir kez</b> hesaplanır.<br>DP: <b>O(K·B)</b>, kaba kuvvet: O(B<sup>K</sup>)";
+        JLabel explain = UiTheme.wrapLabel(html, 256, UiTheme.FONT_SMALL, UiTheme.TEXT);
         JPanel explainBox = new JPanel(new BorderLayout());
         explainBox.setOpaque(false);
         explainBox.add(explain, BorderLayout.NORTH);
-        UiTheme.CardPanel left = UiTheme.section("Dinamik Programlama nasıl çalışıyor?", "Şarj maliyeti optimizasyonu", explainBox);
+        UiTheme.CardPanel left = UiTheme.section("Nasıl çalışıyor?", "Şarj ücretini en aza indirme", explainBox);
         UiTheme.Page leftPage = new UiTheme.Page();
         leftPage.setBorder(new EmptyBorder(0, 0, 0, 0));
         leftPage.addRow(left, 0);
         leftPage.finish();
         JScrollPane leftScroll = UiTheme.pageScroll(leftPage);
-        leftScroll.setPreferredSize(new Dimension(345, 0));
+        leftScroll.setPreferredSize(new Dimension(370, 0));
         add(leftScroll, BorderLayout.WEST);
 
         // Sağ: tablo
@@ -115,9 +108,7 @@ public class DpTablePage extends JPanel {
             }
         }
         heatTitle.setText("DP tablosu: " + s.startName() + " → " + s.targetName());
-        statsLabel.setText("<html><body style='width:740px'>Her satır bir durak, her sütun duraktan ayrılırken bataryadaki kWh. Renk, o durakta o batarya seviyesine "
-                + "ulaşmanın satırdaki diğer seviyelere göre ne kadar pahalı olduğunu gösterir (değer için hücrenin üzerine gelin). "
-                + "Çerçeveli hücreler DP'nin seçtiği optimal kararlardır.</html>");
+        statsLabel.setText("Satır = durak, sütun = ayrılıştaki batarya (kWh). Çerçeveli hücreler seçilen optimal kararlardır; değer için üzerine gelin.");
         tK.set(String.valueOf(k), "durak", "rotadaki istasyon");
         tB.set(String.valueOf(cols), "seviye", "0.." + (cols - 1) + " kWh, 1 kWh adım");
         tCells.set(UiTheme.fmtInt((long) k * cols), "hücre", UiTheme.fmtInt(reachable) + " tanesi ulaşılabilir");
@@ -135,7 +126,7 @@ public class DpTablePage extends JPanel {
 
     static final Color HEAT_LOW = new Color(0xE8F5EA);
     static final Color HEAT_HIGH = new Color(0x0B5D1E);
-    static final Color HEAT_NONE = new Color(0xF4F5F8);
+    static final Color HEAT_NONE = new Color(0xDDE2EA);
 
     static Color heatColor(double frac) {
         // Tek tonlu (yeşil) sıralı skala: açık = ucuz, koyu = pahalı

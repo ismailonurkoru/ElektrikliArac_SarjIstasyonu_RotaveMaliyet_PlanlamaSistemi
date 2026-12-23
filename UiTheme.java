@@ -44,28 +44,31 @@ import javax.swing.table.JTableHeader;
 public final class UiTheme {
 
     // ---- Zemin ve yüzeyler
-    public static final Color BG_APP = new Color(0xF3F5F9);
-    public static final Color BG_CARD = Color.WHITE;
-    public static final Color BG_SOFT = new Color(0xF7F8FB);
-    public static final Color BG_MUTED = new Color(0xEEF1F6);
-    public static final Color BORDER = new Color(0xE2E6EE);
-    public static final Color BORDER_STRONG = new Color(0xCBD2DD);
-    public static final Color GRID = new Color(0xEDF0F4);
+    public static final Color BG_APP = new Color(0xD3DAE6);
+    public static final Color BG_CARD = new Color(0xF7F8FA);
+    /** Üst çubuk: koyu zemin, içeriği çerçeveler. */
+    public static final Color BG_BAR = new Color(0x16233F);
+    public static final Color ON_BAR = new Color(0xDCE4F3);
+    public static final Color BG_SOFT = new Color(0xE8ECF3);
+    public static final Color BG_MUTED = new Color(0xDAE1EB);
+    public static final Color BORDER = new Color(0xC3CCDA);
+    public static final Color BORDER_STRONG = new Color(0x8F9BAE);
+    public static final Color GRID = new Color(0xD9DFE9);
 
     // ---- Metin
-    public static final Color TEXT = new Color(0x1B2333);
-    public static final Color TEXT_2 = new Color(0x5B6576);
-    public static final Color TEXT_3 = new Color(0x8A93A3);
+    public static final Color TEXT = new Color(0x0E1625);
+    public static final Color TEXT_2 = new Color(0x344054);
+    public static final Color TEXT_3 = new Color(0x525D70);
 
     // ---- Marka / durum
-    public static final Color PRIMARY = new Color(0x2F5BEA);
-    public static final Color PRIMARY_SOFT = new Color(0xEAF0FF);
-    public static final Color SUCCESS = new Color(0x0E8A3E);
-    public static final Color SUCCESS_SOFT = new Color(0xE7F6EC);
-    public static final Color WARNING = new Color(0xB45309);
-    public static final Color WARNING_SOFT = new Color(0xFEF3E2);
-    public static final Color DANGER = new Color(0xD92D3A);
-    public static final Color DANGER_SOFT = new Color(0xFDECEC);
+    public static final Color PRIMARY = new Color(0x2348C4);
+    public static final Color PRIMARY_SOFT = new Color(0xDAE4FC);
+    public static final Color SUCCESS = new Color(0x0A6B30);
+    public static final Color SUCCESS_SOFT = new Color(0xD6EFDF);
+    public static final Color WARNING = new Color(0x8F3F04);
+    public static final Color WARNING_SOFT = new Color(0xFBE6C8);
+    public static final Color DANGER = new Color(0xB31B28);
+    public static final Color DANGER_SOFT = new Color(0xF9DADA);
 
     // ---- Algoritma kimlik renkleri (doğrulanmış palet)
     public static final Color C_DIJKSTRA = new Color(0xE0620D);
@@ -89,17 +92,17 @@ public final class UiTheme {
 
     // ---- Yazı tipleri
     private static final String FAMILY = pickFamily();
-    public static final Font FONT_H1 = font(Font.BOLD, 19);
-    public static final Font FONT_H2 = font(Font.BOLD, 15);
-    public static final Font FONT_H3 = font(Font.BOLD, 13);
-    public static final Font FONT_BODY = font(Font.PLAIN, 13);
-    public static final Font FONT_BODY_BOLD = font(Font.BOLD, 13);
-    public static final Font FONT_SMALL = font(Font.PLAIN, 12);
-    public static final Font FONT_SMALL_BOLD = font(Font.BOLD, 12);
-    public static final Font FONT_TINY = font(Font.PLAIN, 11);
-    public static final Font FONT_KPI = font(Font.BOLD, 22);
+    public static final Font FONT_H1 = font(Font.BOLD, 20);
+    public static final Font FONT_H2 = font(Font.BOLD, 17);
+    public static final Font FONT_H3 = font(Font.BOLD, 15);
+    public static final Font FONT_BODY = font(Font.PLAIN, 14);
+    public static final Font FONT_BODY_BOLD = font(Font.BOLD, 14);
+    public static final Font FONT_SMALL = font(Font.PLAIN, 13);
+    public static final Font FONT_SMALL_BOLD = font(Font.BOLD, 13);
+    public static final Font FONT_TINY = font(Font.PLAIN, 12);
+    public static final Font FONT_KPI = font(Font.BOLD, 24);
     public static final Font FONT_KPI_SMALL = font(Font.BOLD, 17);
-    public static final Font FONT_MONO = new Font(Font.MONOSPACED, Font.PLAIN, 12);
+    public static final Font FONT_MONO = new Font(Font.MONOSPACED, Font.PLAIN, 13);
 
     private UiTheme() {
     }
@@ -203,9 +206,11 @@ public final class UiTheme {
         p.setOpaque(false);
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         JLabel t = label(title, FONT_H2, TEXT);
+        t.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 4, 0, 0, PRIMARY), new EmptyBorder(0, 8, 0, 0)));
         p.add(t);
         if (subtitle != null && !subtitle.isEmpty()) {
-            p.add(Box.createVerticalStrut(2));
+            p.add(Box.createVerticalStrut(4));
             p.add(label(subtitle, FONT_SMALL, TEXT_2));
         }
         return p;
@@ -300,6 +305,14 @@ public final class UiTheme {
         private final String number;
         private boolean selected;
         private boolean hovered;
+        private boolean onBar;
+
+        /** Sekmeyi koyu üst çubuk renkleriyle çizer. */
+        public NavTab onBar() {
+            onBar = true;
+            setSelectedTab(selected);
+            return this;
+        }
 
         public NavTab(String number, String text) {
             super(text);
@@ -329,7 +342,7 @@ public final class UiTheme {
 
         public void setSelectedTab(boolean s) {
             this.selected = s;
-            setForeground(s ? PRIMARY : TEXT_2);
+            setForeground(s ? (onBar ? TEXT : PRIMARY) : (onBar ? ON_BAR : TEXT_2));
             repaint();
         }
 
@@ -337,15 +350,15 @@ public final class UiTheme {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = hq(g);
             if (selected) {
-                g2.setColor(PRIMARY_SOFT);
+                g2.setColor(onBar ? BG_CARD : PRIMARY_SOFT);
                 g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
             } else if (hovered) {
-                g2.setColor(BG_MUTED);
+                g2.setColor(onBar ? alpha(Color.WHITE, 35) : BG_MUTED);
                 g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
             }
             int d = 20;
             int cy = getHeight() / 2;
-            g2.setColor(selected ? PRIMARY : BORDER_STRONG);
+            g2.setColor(selected ? PRIMARY : onBar ? new Color(0x4A5B80) : TEXT_3);
             g2.fillOval(12, cy - d / 2, d, d);
             g2.setColor(Color.WHITE);
             g2.setFont(FONT_SMALL_BOLD);
@@ -555,8 +568,8 @@ public final class UiTheme {
             public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
                 JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, false, false, r, c);
                 l.setFont(FONT_SMALL_BOLD);
-                l.setForeground(TEXT_2);
-                l.setBackground(BG_SOFT);
+                l.setForeground(TEXT);
+                l.setBackground(BG_MUTED);
                 l.setOpaque(true);
                 l.setBorder(BorderFactory.createCompoundBorder(
                         BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER),
@@ -593,8 +606,8 @@ public final class UiTheme {
             public Component getTableCellRendererComponent(JTable t, Object v, boolean s, boolean f, int r, int c) {
                 JLabel l = (JLabel) super.getTableCellRendererComponent(t, v, false, false, r, c);
                 l.setFont(FONT_SMALL_BOLD);
-                l.setForeground(TEXT_2);
-                l.setBackground(BG_SOFT);
+                l.setForeground(TEXT);
+                l.setBackground(BG_MUTED);
                 l.setOpaque(true);
                 l.setBorder(BorderFactory.createCompoundBorder(
                         BorderFactory.createMatteBorder(0, 0, 1, 0, BORDER),

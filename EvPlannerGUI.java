@@ -39,11 +39,12 @@ import javax.swing.table.DefaultTableModel;
  * Ana pencere: Türkiye haritası tabanlı EV Rota & Şarj Planlayıcı.
  *
  * Sekmeler:
- *   1 Rota Planla              — kalkış/varış/batarya seç, haritada rotayı ve şarj duraklarını gör
- *   2 Algoritma Karşılaştırması — aynı problemi çözen algoritmaların yan yana karşılaştırması
- *   3 Dinamik Programlama       — DP tablosunun görselleştirilmesi ve açıklaması
- *   5 Sonuçlar                  — "hangisi daha iyi?" karnesi, 100–50.000 düğüm deneyleri, doğruluk testleri
- *   5 Karmaşıklık & Şartlar     — Big-O tablosu ve yönerge şartlarının kontrol listesi
+ *   1 Genel Bakış          — problem, algoritmalar, zorunlu şartlar
+ *   2 Rota Planla          — kalkış/varış/batarya seç, haritada rotayı ve şarj duraklarını gör
+ *   3 Karşılaştırma        — aynı problemi çözen algoritmalar yan yana (Rota / Şarj görünümü)
+ *   4 Dinamik Programlama  — DP tablosunun görselleştirilmesi
+ *   5 Sonuçlar             — özet, grafik ve tablolar, testler ve deney koşulları
+ *   6 Karmaşıklık          — Big-O tablosu, gerekçeler, hazır fonksiyon gerekçeleri
  */
 public class EvPlannerGUI extends JFrame {
 
@@ -93,6 +94,7 @@ public class EvPlannerGUI extends JFrame {
     private final UiTheme.Banner resultBanner = new UiTheme.Banner();
     private DefaultTableModel stopsModel;
     private JLabel resultSubtitle;
+    private final javax.swing.JCheckBox showAllStops = new javax.swing.JCheckBox("Tüm durakları göster");
 
     // Sayfalar
     private final CardLayout pages = new CardLayout();
@@ -119,11 +121,14 @@ public class EvPlannerGUI extends JFrame {
         comparePage = new ComparePage();
         dpPage = new DpTablePage();
         benchmarkPanel = new BenchmarkPanel();
-        pageHost.add(new OverviewPage(this::showPage), "1");
+        pageHost.add(new OverviewPage(), "1");
         pageHost.add(buildPlannerPage(), "2");
         pageHost.add(comparePage, "3");
         pageHost.add(dpPage, "4");
         pageHost.add(benchmarkPanel, "5");
+        UiTheme.Page complexity = new UiTheme.Page();
+        complexity.addRow(new ComplexityPage(), 0);
+        pageHost.add(UiTheme.pageScroll(complexity), "6");
         root.add(pageHost, BorderLayout.CENTER);
         showPage("1");
 
@@ -137,10 +142,8 @@ public class EvPlannerGUI extends JFrame {
         JPanel bar = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
-                g.setColor(UiTheme.BG_CARD);
+                g.setColor(UiTheme.BG_BAR);
                 g.fillRect(0, 0, getWidth(), getHeight());
-                g.setColor(UiTheme.BORDER);
-                g.fillRect(0, getHeight() - 1, getWidth(), 1);
             }
         };
         bar.setBorder(new EmptyBorder(10, 16, 10, 16));
@@ -161,17 +164,17 @@ public class EvPlannerGUI extends JFrame {
         logo.setPreferredSize(new Dimension(36, 36));
         brand.add(logo, BorderLayout.WEST);
         brand.add(UiTheme.stack(1,
-                UiTheme.label("EV Rota & Şarj Planlayıcı", UiTheme.FONT_H1, UiTheme.TEXT),
-                UiTheme.label("En az enerjili rota + en ucuz şarj planı · BMT317 Algoritmalar Dönem Projesi", UiTheme.FONT_SMALL, UiTheme.TEXT_2)),
+                UiTheme.label("EV Rota & Şarj Planlayıcı", UiTheme.FONT_H1, Color.WHITE),
+                UiTheme.label("En az enerjili rota + o rotada en ucuz şarj planı · BMT317 Algoritmalar Dönem Projesi", UiTheme.FONT_SMALL, UiTheme.ON_BAR)),
                 BorderLayout.CENTER);
 
         // Gezinme
         JPanel nav = new JPanel(new FlowLayout(FlowLayout.CENTER, 4, 0));
         nav.setOpaque(false);
-        String[][] items = {{"1", "Genel Bakış"}, {"2", "Rota Planla"}, {"3", "Algoritma Karşılaştırması"},
-                {"4", "Dinamik Programlama"}, {"5", "Sonuçlar"}};
+        String[][] items = {{"1", "Genel Bakış"}, {"2", "Rota Planla"}, {"3", "Karşılaştırma"},
+                {"4", "Dinamik Programlama"}, {"5", "Sonuçlar"}, {"6", "Karmaşıklık"}};
         for (String[] it : items) {
-            UiTheme.NavTab t = new UiTheme.NavTab(it[0], it[1]);
+            UiTheme.NavTab t = new UiTheme.NavTab(it[0], it[1]).onBar();
             t.addActionListener(e -> showPage(it[0]));
             navTabs.add(t);
             nav.add(t);
@@ -189,6 +192,7 @@ public class EvPlannerGUI extends JFrame {
         menu.add(menuItem("Ağı CSV dosyasından yükle…", this::handleLoadCsv));
         menu.add(menuItem("Ağı CSV dosyasına kaydet…", this::handleSaveCsv));
         menu.addSeparator();
+        menu.add(menuItem("Rotayı Google Maps'te aç", this::openRouteInBrowserGoogleMaps));
         menu.add(menuItem("Harita katmanı (Google API anahtarı)…", this::askApiKey));
         dataButton.addActionListener(e -> menu.show(dataButton, 0, dataButton.getHeight() + 4));
         data.add(dataButton);
@@ -247,7 +251,7 @@ public class EvPlannerGUI extends JFrame {
 
     private JComponent buildForm() {
         UiTheme.CardPanel card = new UiTheme.CardPanel();
-        card.setPreferredSize(new Dimension(290, 0));
+        card.setPreferredSize(new Dimension(312, 0));
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(16, 16, 16, 16));
 
@@ -279,13 +283,13 @@ public class EvPlannerGUI extends JFrame {
         JPanel spinners = new JPanel(new java.awt.GridLayout(2, 2, 10, 4));
         spinners.setOpaque(false);
         spinners.setAlignmentX(Component.LEFT_ALIGNMENT);
-        spinners.setMaximumSize(new Dimension(Integer.MAX_VALUE, 62));
+        spinners.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
         maxBatterySpinner = new JSpinner(new SpinnerNumberModel(60.0, 20.0, 150.0, 5.0));
         prepSpinner(maxBatterySpinner);
         initialBatterySpinner = new JSpinner(new SpinnerNumberModel(20.0, 0.0, 150.0, 5.0));
         prepSpinner(initialBatterySpinner);
         spinners.add(fieldLabel("Kapasite (kWh)"));
-        spinners.add(fieldLabel("Başlangıç şarjı (kWh)"));
+        spinners.add(fieldLabel("Başlangıç (kWh)"));
         spinners.add(maxBatterySpinner);
         spinners.add(initialBatterySpinner);
         card.add(spinners);
@@ -320,11 +324,6 @@ public class EvPlannerGUI extends JFrame {
         card.add(scen);
 
         card.add(Box.createVerticalGlue());
-        UiTheme.ActionButton gmaps = new UiTheme.ActionButton("Rotayı Google Maps'te aç", UiTheme.ButtonKind.SECONDARY);
-        gmaps.setAlignmentX(Component.LEFT_ALIGNMENT);
-        gmaps.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        gmaps.addActionListener(e -> openRouteInBrowserGoogleMaps());
-        card.add(gmaps);
 
         maxBatterySpinner.addChangeListener(e -> recompute());
         initialBatterySpinner.addChangeListener(e -> recompute());
@@ -418,7 +417,7 @@ public class EvPlannerGUI extends JFrame {
         top.setOpaque(false);
         top.setBorder(new EmptyBorder(0, 4, 0, 0));
         mapTitle = UiTheme.label("Türkiye haritası", UiTheme.FONT_H2, UiTheme.TEXT);
-        top.add(mapTitle, BorderLayout.WEST);
+        top.add(mapTitle, BorderLayout.CENTER);
         UiTheme.ActionButton center = new UiTheme.ActionButton("Görünümü ortala", UiTheme.ButtonKind.GHOST);
         center.addActionListener(e -> turkeyMapPanel.resetTurkeyView());
         top.add(center, BorderLayout.EAST);
@@ -437,7 +436,7 @@ public class EvPlannerGUI extends JFrame {
 
     private JComponent buildResultCard() {
         UiTheme.CardPanel card = new UiTheme.CardPanel();
-        card.setPreferredSize(new Dimension(410, 0));
+        card.setPreferredSize(new Dimension(415, 0));
         card.setLayout(new BorderLayout(0, 10));
         card.setBorder(new EmptyBorder(16, 16, 16, 16));
 
@@ -485,7 +484,16 @@ public class EvPlannerGUI extends JFrame {
 
         JPanel tableBox = new JPanel(new BorderLayout(0, 6));
         tableBox.setOpaque(false);
-        tableBox.add(UiTheme.label("Durak durak plan (DP) · yeşil = şarj durağı", UiTheme.FONT_SMALL_BOLD, UiTheme.TEXT), BorderLayout.NORTH);
+        JPanel tableHead = new JPanel(new BorderLayout());
+        tableHead.setOpaque(false);
+        tableHead.add(UiTheme.label("Şarj planı (DP)", UiTheme.FONT_SMALL_BOLD, UiTheme.TEXT), BorderLayout.WEST);
+        showAllStops.setOpaque(false);
+        showAllStops.setFocusPainted(false);
+        showAllStops.setFont(UiTheme.FONT_SMALL);
+        showAllStops.setForeground(UiTheme.TEXT_2);
+        showAllStops.addActionListener(e -> fillStopsTable());
+        tableHead.add(showAllStops, BorderLayout.EAST);
+        tableBox.add(tableHead, BorderLayout.NORTH);
         tableBox.add(UiTheme.wrapScroll(table), BorderLayout.CENTER);
 
         card.add(north, BorderLayout.NORTH);
@@ -543,8 +551,8 @@ public class EvPlannerGUI extends JFrame {
         if (!s.bothPlansFeasible()) {
             tCost.set("–", "", "plan yok");
             tStops.set("–", "", "");
-            resultBanner.show("<b>Bu batarya ile yolculuk tamamlanamıyor.</b> İki şarj istasyonu arasındaki yol, "
-                    + "batarya kapasitesinden uzun. Kapasiteyi artırın.", UiTheme.WARNING_SOFT, UiTheme.WARNING);
+            resultBanner.show("<b>Bu rotada yolculuk tamamlanamıyor.</b> Kapasite veya başlangıç şarjı bir sonraki "
+                    + "istasyona yetmiyor. Yalnızca en az enerjili rota denendi; değerleri artırmayı deneyin.", UiTheme.WARNING_SOFT, UiTheme.WARNING);
             return;
         }
         ChargingPlanResult p = s.dp;
@@ -568,9 +576,22 @@ public class EvPlannerGUI extends JFrame {
                     + " TL). Fiyatlar rota boyunca birbirine yakın olduğunda yerel karar da optimuma denk gelebilir.", UiTheme.PRIMARY_SOFT, UiTheme.PRIMARY);
         }
 
-        List<ChargingPlanResult.ChargingStop> stops = p.getStops();
+        fillStopsTable();
+    }
+
+    /** Şarj planı tablosu: varsayılan olarak yalnızca kalkış, şarj durakları ve varış listelenir. */
+    private void fillStopsTable() {
+        stopsModel.setRowCount(0);
+        if (snapshot == null || !snapshot.routeFound() || !snapshot.bothPlansFeasible()) {
+            return;
+        }
+        List<ChargingPlanResult.ChargingStop> stops = snapshot.dp.getStops();
         for (int i = 0; i < stops.size(); i++) {
             ChargingPlanResult.ChargingStop st = stops.get(i);
+            boolean endpoint = i == 0 || i == stops.size() - 1;
+            if (!showAllStops.isSelected() && !endpoint && st.getChargedKwh() <= 0) {
+                continue;
+            }
             String action;
             if (st.getChargedKwh() > 0) {
                 action = "Şarj +" + UiTheme.fmt(st.getChargedKwh(), 0) + " kWh";
@@ -600,7 +621,7 @@ public class EvPlannerGUI extends JFrame {
         }
         networkLabel = "Türkiye ağı (" + activeGraph.getNodeCount() + " istasyon)";
         setDataLabel("Türkiye ağı");
-        mapTitle.setText("Türkiye haritası · " + activeGraph.getNodeCount() + " şehir/istasyon");
+        mapTitle.setText("Türkiye haritası · " + activeGraph.getNodeCount() + " nokta");
         populateCityCombos(network.getSortedCities(), defaultStartId, defaultTargetId);
         turkeyMapPanel.setNetworkData(activeGraph, activeLatLonMap);
         recompute();

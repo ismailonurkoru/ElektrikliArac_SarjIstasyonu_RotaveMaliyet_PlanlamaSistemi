@@ -12,7 +12,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 /**
- * "Ayrıntılı karmaşıklık analizi" bölümü (Genel Bakış sayfasının alt kısmı): tüm algoritmaların Big-O tablosu,
+ * "Karmaşıklık" sekmesi: tüm algoritmaların Big-O tablosu,
  * değişkenlerin anlamı, karmaşıklıkların gerekçesi ve hazır fonksiyonların gerekçesi.
  */
 public class ComplexityPage extends JPanel {
@@ -37,7 +37,7 @@ public class ComplexityPage extends JPanel {
         for (AlgorithmCatalog.Info i : AlgorithmCatalog.ALL) {
             m.addRow(new Object[]{i.name, i.problem, i.approach, i.time, i.memory, i.optimality, i.sourceFile});
         }
-        m.addRow(new Object[]{"MinHeap (yardımcı)", "Öncelik kuyruğu", "Veri yapısı (ikili yığın)", "O(log n) ekle/çıkar", "O(n)", "–", "MinHeap.java"});
+        m.addRow(new Object[]{"MinHeap (yardımcı)", "Öncelik kuyruğu", "Veri yapısı (ikili yığın)", "O(log n)", "O(n)", "–", "MinHeap.java"});
         m.addRow(new Object[]{"Union-Find (yardımcı)", "Graf bağlantılılığı", "Veri yapısı", "≈O(α(n))", "O(n)", "–", "GraphGenerator.java"});
 
         JTable t = new JTable(m);
@@ -88,11 +88,12 @@ public class ComplexityPage extends JPanel {
             t.getColumnModel().getColumn(i).setCellRenderer(r);
         }
         UiTheme.leftAlignHeader(t);
-        t.getColumnModel().getColumn(0).setPreferredWidth(170);
-        t.getColumnModel().getColumn(1).setPreferredWidth(170);
-        t.getColumnModel().getColumn(2).setPreferredWidth(210);
-        t.getColumnModel().getColumn(5).setPreferredWidth(180);
-        t.getColumnModel().getColumn(6).setPreferredWidth(220);
+        t.getColumnModel().getColumn(0).setPreferredWidth(190);
+        t.getColumnModel().getColumn(1).setPreferredWidth(195);
+        t.getColumnModel().getColumn(2).setPreferredWidth(190);
+        t.getColumnModel().getColumn(5).setPreferredWidth(210);
+        t.getColumnModel().getColumn(6).setPreferredWidth(290);
+        t.getColumnModel().getColumn(3).setPreferredWidth(145);
         JPanel holder = new JPanel(new BorderLayout());
         holder.setOpaque(false);
         holder.add(t.getTableHeader(), BorderLayout.NORTH);
@@ -108,7 +109,7 @@ public class ComplexityPage extends JPanel {
                 + "<tr><td><b>K</b></td><td>Bulunan rotadaki durak sayısı (K ≤ V)</td></tr>"
                 + "<tr><td><b>B</b></td><td>Batarya kapasitesi (kWh, 1 kWh adım) — DP tablosunun genişliği</td></tr>"
                 + "</table>";
-        return UiTheme.section("Değişkenler", "Big-O ifadelerindeki semboller", UiTheme.wrapLabel(html, 430, UiTheme.FONT_SMALL, UiTheme.TEXT));
+        return UiTheme.section("Değişkenler", "Big-O ifadelerindeki semboller", UiTheme.wrapLabel(html, 390, UiTheme.FONT_SMALL, UiTheme.TEXT));
     }
 
     private JComponent buildWhy() {
@@ -118,7 +119,7 @@ public class ComplexityPage extends JPanel {
                 + "<br><b>Greedy:</b> önek toplamı + 'sonraki şarj istasyonu' dizisi bir kez O(K) hesaplanır, her durak O(1)."
                 + "<br><b>DP:</b> K × (B+1) hücre, her hücre O(1) geçişle dolar → O(K·B) zaman ve bellek."
                 + "<br><b>Backtracking:</b> her durakta B+1 seçenek → O(B<sup>K</sup>); budama sabiti düşürür, üstelliği değil.";
-        return UiTheme.section("Karmaşıklıkların gerekçesi", null, UiTheme.wrapLabel(html, 430, UiTheme.FONT_SMALL, UiTheme.TEXT));
+        return UiTheme.section("Karmaşıklıkların gerekçesi", null, UiTheme.wrapLabel(html, 390, UiTheme.FONT_SMALL, UiTheme.TEXT));
     }
 
     private JComponent buildLibraryJustification() {

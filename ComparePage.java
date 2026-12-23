@@ -16,10 +16,10 @@ import javax.swing.JScrollPane;
 import javax.swing.border.EmptyBorder;
 
 /**
- * "Algoritma Karşılaştırması" sayfası: seçili rota için
+ * "Karşılaştırma" sayfası: seçili rota için
  *  (1) aynı rota problemini çözen 3 algoritmayı (Dijkstra, A*, Bellman-Ford) ve
  *  (2) aynı şarj problemini çözen 2 algoritmayı (Greedy, DP)
- * yan yana, sade kartlar ve çubuk grafiklerle karşılaştırır.
+ * yan yana karşılaştırır. Üstteki "Rota" / "Şarj" düğmeleriyle iki görünüm arasında geçilir.
  */
 public class ComparePage extends JPanel {
 
@@ -44,6 +44,12 @@ public class ComparePage extends JPanel {
     private final Charts.MetricBars mCMem = new Charts.MetricBars();
     private final Charts.BatteryProfileChart battery = new Charts.BatteryProfileChart();
 
+    private final UiTheme.NavTab routeTab = new UiTheme.NavTab("a", "Rota");
+    private final UiTheme.NavTab chargeTab = new UiTheme.NavTab("b", "Şarj");
+    private final JComponent routeSection;
+    private final JComponent chargeSection;
+    private final JScrollPane scroll;
+
     public ComparePage() {
         super(new BorderLayout());
         setBackground(UiTheme.BG_APP);
@@ -55,15 +61,18 @@ public class ComparePage extends JPanel {
         head.setLayout(new BorderLayout());
         head.setBorder(new EmptyBorder(14, 18, 14, 18));
         head.add(UiTheme.stack(3, routeTitle, routeSub), BorderLayout.CENTER);
-        JPanel legend = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
-        legend.setOpaque(false);
-        legend.add(new UiTheme.Chip("Aynı problem · farklı yöntem", UiTheme.PRIMARY, UiTheme.PRIMARY_SOFT));
-        head.add(legend, BorderLayout.EAST);
+        JPanel views = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        views.setOpaque(false);
+        routeTab.addActionListener(e -> showView(true));
+        chargeTab.addActionListener(e -> showView(false));
+        views.add(routeTab);
+        views.add(chargeTab);
+        head.add(views, BorderLayout.EAST);
         page.addRow(head, 12);
 
         // ---- Bölüm 1: rota
         JPanel routeCards = UiTheme.columns(12, dCard, aCard, bCard);
-        JPanel routeMetrics = new JPanel(new GridLayout(2, 2, 28, 14));
+        JPanel routeMetrics = new JPanel(new GridLayout(1, 4, 24, 0));
         routeMetrics.setOpaque(false);
         routeMetrics.add(mNodes);
         routeMetrics.add(mRelax);
@@ -71,14 +80,12 @@ public class ComparePage extends JPanel {
         routeMetrics.add(mMem);
         JPanel animBox = UiTheme.stack(6,
                 UiTheme.label("Arama nasıl ilerliyor?", UiTheme.FONT_H3, UiTheme.TEXT),
-                UiTheme.label("Renkli noktalar algoritmanın işlediği düğümler. Siyah çizgi bulunan rota.", UiTheme.FONT_SMALL, UiTheme.TEXT_2),
                 animation);
         JPanel metricsBox = UiTheme.stack(8,
                 UiTheme.label("Sayılarla karşılaştırma", UiTheme.FONT_H3, UiTheme.TEXT), routeMetrics);
-        JPanel routeBody = UiTheme.stack(12, routeBanner, routeCards, divider(), animBox, divider(), metricsBox);
-        page.addRow(UiTheme.section("1 · En az enerji harcayan rotayı bulma",
-                "Alt problem: graf üzerinde kalkıştan varışa minimum toplam kWh. Üç farklı tasarım yaklaşımı.",
-                routeBody), 12);
+        JPanel routeBody = UiTheme.stack(12, routeBanner, routeCards, divider(), metricsBox, divider(), animBox);
+        routeSection = UiTheme.section("En az enerji harcayan rotayı bulma", "Aynı problem, üç farklı yöntem", routeBody);
+        page.addRow(routeSection, 0);
 
         // ---- Bölüm 2: şarj
         JPanel chargeCards = UiTheme.columns(12, gCard, pCard);
@@ -95,13 +102,23 @@ public class ComparePage extends JPanel {
         lower.add(batteryBox, BorderLayout.CENTER);
         JPanel chargeBody = UiTheme.stack(12, chargeBanner, chargeCards, divider(),
                 UiTheme.label("Sayılarla karşılaştırma ve batarya grafiği", UiTheme.FONT_H3, UiTheme.TEXT), lower);
-        page.addRow(UiTheme.section("2 · Şarj duraklarını ve miktarlarını planlama",
-                "Alt problem: bulunan rotada hangi istasyonda kaç kWh şarj alınmalı ki toplam ücret en az olsun?",
-                chargeBody), 0);
+        chargeSection = UiTheme.section("Bulunan rotada en ucuz şarj planı", "Aynı problem, iki farklı yöntem", chargeBody);
+        page.addRow(chargeSection, 0);
         page.finish();
 
-        JScrollPane sp = UiTheme.pageScroll(page);
-        add(sp, BorderLayout.CENTER);
+        scroll = UiTheme.pageScroll(page);
+        add(scroll, BorderLayout.CENTER);
+        showView(true);
+    }
+
+    private void showView(boolean route) {
+        routeSection.setVisible(route);
+        chargeSection.setVisible(!route);
+        routeTab.setSelectedTab(route);
+        chargeTab.setSelectedTab(!route);
+        scroll.getViewport().setViewPosition(new java.awt.Point(0, 0));
+        revalidate();
+        repaint();
     }
 
     private static JComponent divider() {
@@ -163,10 +180,10 @@ public class ComparePage extends JPanel {
         mNodes.setData("Taranan düğüm", "az = daha verimli", names, colors,
                 new double[]{d.getExpandedNodes(), a.getExpandedNodes(), b.getExpandedNodes()},
                 new String[]{UiTheme.fmtInt(d.getExpandedNodes()), UiTheme.fmtInt(a.getExpandedNodes()), UiTheme.fmtInt(b.getExpandedNodes())}, true);
-        mRelax.setData("Kenar gevşetme (relaxation)", "yapılan karşılaştırma sayısı", names, colors,
+        mRelax.setData("Kenar gevşetme", "karşılaştırma sayısı", names, colors,
                 new double[]{d.getRelaxedEdges(), a.getRelaxedEdges(), b.getRelaxedEdges()},
                 new String[]{UiTheme.fmtInt(d.getRelaxedEdges()), UiTheme.fmtInt(a.getRelaxedEdges()), UiTheme.fmtInt(b.getRelaxedEdges())}, true);
-        mTime.setData("Çalışma süresi", "tek çalıştırma; kesin ölçüm için Sonuçlar sekmesi", names, colors,
+        mTime.setData("Çalışma süresi", "kesin ölçüm: Sonuçlar", names, colors,
                 new double[]{d.getExecutionTimeMs(), a.getExecutionTimeMs(), b.getExecutionTimeMs()},
                 new String[]{UiTheme.fmtMs(d.getExecutionTimeMs()), UiTheme.fmtMs(a.getExecutionTimeMs()), UiTheme.fmtMs(b.getExecutionTimeMs())}, true);
         mMem.setData("Ayrılan bellek", "heap", names, colors,
@@ -177,8 +194,8 @@ public class ComparePage extends JPanel {
         ChargingPlanResult g = s.greedy;
         ChargingPlanResult p = s.dp;
         if (p == null || !p.isFeasible()) {
-            chargeBanner.show("<b>Bu batarya ile rota tamamlanamıyor.</b> İki şarj noktası arasındaki yol, batarya kapasitesinden uzun. "
-                    + "Kapasiteyi artırmayı deneyin.", UiTheme.WARNING_SOFT, UiTheme.WARNING);
+            chargeBanner.show("<b>Bu rotada yolculuk tamamlanamıyor.</b> Kapasite veya başlangıç şarjı bir sonraki istasyona yetmiyor. "
+                    + "Yalnızca en az enerjili rota denendi; değerleri artırmayı deneyin.", UiTheme.WARNING_SOFT, UiTheme.WARNING);
             gCard.set("–", "", "geçersiz", false);
             pCard.set("–", "", "geçersiz", false);
             battery.setData(List.of(), s.maxBatteryKwh, List.of(), List.of(), List.of());
@@ -263,10 +280,7 @@ public class ComparePage extends JPanel {
             chips.setOpaque(false);
             chips.setAlignmentX(LEFT_ALIGNMENT);
             chips.add(new UiTheme.Chip(info.approach, UiTheme.mix(info.color, Color.BLACK, 0.25), UiTheme.mix(info.color, Color.WHITE, 0.88)));
-            chips.add(Box.createHorizontalStrut(6));
-            chips.add(new UiTheme.Chip("Zaman " + info.time, UiTheme.TEXT_2, UiTheme.BG_MUTED));
-            chips.add(Box.createHorizontalStrut(6));
-            chips.add(new UiTheme.Chip("Bellek " + info.memory, UiTheme.TEXT_2, UiTheme.BG_MUTED));
+            JLabel bigO = UiTheme.label("Zaman " + info.time + "   ·   Bellek " + info.memory, UiTheme.FONT_SMALL_BOLD, UiTheme.TEXT_2);
 
             JPanel valueRow = new JPanel();
             valueRow.setOpaque(false);
@@ -279,6 +293,8 @@ public class ComparePage extends JPanel {
             add(top);
             add(Box.createVerticalStrut(8));
             add(chips);
+            add(Box.createVerticalStrut(6));
+            add(bigO);
             add(Box.createVerticalStrut(10));
             add(valueRow);
             add(Box.createVerticalStrut(2));

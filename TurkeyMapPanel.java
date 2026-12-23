@@ -803,7 +803,7 @@ public class TurkeyMapPanel extends JPanel {
                     ? String.format(Locale.US, "%s  ·  %.2f TL/kWh", hoveredNode.getName(), hoveredNode.getUnitPrice())
                     : hoveredNode.getName() + "  ·  şarj ünitesi yok";
         } else {
-            info = "Sol tık: kalkış  ·  Sağ tık: varış  ·  Tekerlek: yakınlaştır  ·  Sürükle: kaydır";
+            info = "Sol tık: kalkış  ·  Sağ tık: varış  ·  Tekerlek: yakınlaştır";
         }
         g2.setFont(UiTheme.FONT_SMALL);
         FontMetrics fm = g2.getFontMetrics();

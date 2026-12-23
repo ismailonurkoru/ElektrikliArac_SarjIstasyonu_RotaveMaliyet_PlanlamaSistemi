@@ -36,6 +36,8 @@ public class BenchmarkPanel extends JPanel {
     private final JProgressBar progress = new JProgressBar();
     private final JLabel status = UiTheme.label(" ", UiTheme.FONT_SMALL, UiTheme.TEXT_2);
 
+    private static final String TESTS_TAB = "Testler ve deney koşulları";
+
     private final CardLayout subCards = new CardLayout();
     private final JPanel subPanel = new JPanel(subCards);
     private final List<UiTheme.NavTab> subTabs = new ArrayList<>();
@@ -90,12 +92,13 @@ public class BenchmarkPanel extends JPanel {
         left.add(runButton);
         left.add(testButton);
         left.add(progress);
-        left.add(status);
         bar.add(left, BorderLayout.CENTER);
+        status.setBorder(new EmptyBorder(6, 8, 0, 0));
+        bar.add(status, BorderLayout.SOUTH);
 
         JPanel tabs = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         tabs.setOpaque(false);
-        String[] tabNames = {"Özet", "Grafikler", "Tablolar", "Doğruluk testleri", "Deney koşulları"};
+        String[] tabNames = {"Özet", "Grafik ve tablolar", TESTS_TAB};
         for (int i = 0; i < tabNames.length; i++) {
             UiTheme.NavTab t = new UiTheme.NavTab(String.valueOf((char) ('a' + i)), tabNames[i]);
             t.setFont(UiTheme.FONT_SMALL_BOLD);
@@ -109,17 +112,15 @@ public class BenchmarkPanel extends JPanel {
 
         subPanel.setOpaque(false);
         subPanel.add(summary, tabNames[0]);
-        subPanel.add(buildCharts(), tabNames[1]);
-        subPanel.add(buildTables(), tabNames[2]);
-        subPanel.add(buildTests(), tabNames[3]);
-        subPanel.add(buildConditions(), tabNames[4]);
+        subPanel.add(buildDetails(), tabNames[1]);
+        subPanel.add(buildTestsAndConditions(), tabNames[2]);
         add(subPanel, BorderLayout.CENTER);
         showSub(tabNames[0]);
 
         configureCharts();
         loadAll();
         status.setText(Files.exists(Path.of(BenchmarkRunner.OUTPUT_CSV))
-                ? "Kayıtlı sonuçlar yüklendi. Kendi bilgisayarınızda yeniden ölçmek için testi çalıştırın (~10-30 sn)."
+                ? "Kayıtlı sonuçlar gösteriliyor. Performans testi yeniden ölçer ve bu sonuçların üzerine yazar."
                 : "Henüz sonuç yok. 'Performans testini çalıştır' ile 100 – 50.000 düğüm arası ölçüm yapın.");
     }
 
@@ -141,6 +142,42 @@ public class BenchmarkPanel extends JPanel {
 
     // ======================================================================== yerleşim
 
+    /** Grafikler; ayrıntılı tablolar üstteki düğmeyle açılır. */
+    private JComponent buildDetails() {
+        UiTheme.Page page = new UiTheme.Page();
+        page.setBorder(new EmptyBorder(0, 0, 0, 0));
+        JComponent charts = buildCharts();
+        JComponent tables = buildTables();
+        tables.setVisible(false);
+        UiTheme.ActionButton toggle = new UiTheme.ActionButton("Tabloları göster", UiTheme.ButtonKind.SECONDARY);
+        JScrollPane sp = UiTheme.pageScroll(page);
+        toggle.addActionListener(e -> {
+            boolean show = !tables.isVisible();
+            tables.setVisible(show);
+            charts.setVisible(!show);
+            toggle.setText(show ? "Grafikleri göster" : "Tabloları göster");
+            sp.getViewport().setViewPosition(new java.awt.Point(0, 0));
+            page.revalidate();
+            page.repaint();
+        });
+        JPanel head = new JPanel(new BorderLayout());
+        head.setOpaque(false);
+        head.add(UiTheme.label("Ölçüm sonuçları", UiTheme.FONT_H2, UiTheme.TEXT), BorderLayout.WEST);
+        head.add(toggle, BorderLayout.EAST);
+        page.addRow(head, 12);
+        page.addRow(charts, 0);
+        page.addRow(tables, 0);
+        return sp;
+    }
+
+    private JComponent buildTestsAndConditions() {
+        UiTheme.Page page = new UiTheme.Page();
+        page.setBorder(new EmptyBorder(0, 0, 0, 0));
+        page.addRow(buildTests(), 12);
+        page.addRow(buildConditions(), 0);
+        return UiTheme.pageScroll(page);
+    }
+
     private JComponent buildCharts() {
         UiTheme.Page page = new UiTheme.Page();
         page.setBorder(new EmptyBorder(0, 0, 0, 0));
@@ -154,7 +191,7 @@ public class BenchmarkPanel extends JPanel {
                 chartCard("5 · Bellek (rota)", "Algoritma çalışırken ayrılan bellek. Dikey eksen logaritmik.", cMem, tkMem),
                 chartCard("6 · Batarya kapasitesinin DP'ye etkisi", "Kapasite (kWh) arttıkça DP ve Greedy süresi.", cBattery, tkBattery)), 0);
         page.finish();
-        return UiTheme.pageScroll(page);
+        return page;
     }
 
     private static JComponent chartCard(String title, String sub, JComponent chart, JLabel takeaway) {
@@ -187,7 +224,7 @@ public class BenchmarkPanel extends JPanel {
     }
 
     private static void say(JLabel l, String html) {
-        l.setText("<html><body style='width:440px'><b>Ne görüyoruz?</b> " + html + "</body></html>");
+        l.setText("<html><body style='width:390px'><b>Ne görüyoruz?</b> " + html + "</body></html>");
     }
 
     private JComponent buildTables() {
@@ -199,7 +236,7 @@ public class BenchmarkPanel extends JPanel {
                 tableCard("Deney 3 · DP vs Backtracking (BT)", "B = 30 kWh. BT 40 milyon düğüm limitini aşınca durdurulur.", tExp, 12),
                 tableCard("Deney 4 · Batarya kapasitesi", "10.000 düğümlük grafta aynı rota, B değişiyor.", tBat, 8)), 0);
         page.finish();
-        return UiTheme.pageScroll(page);
+        return page;
     }
 
     private static JComponent tableCard(String title, String sub, DefaultTableModel m, int rows) {
@@ -239,13 +276,9 @@ public class BenchmarkPanel extends JPanel {
         for (int i = 0; i < 4; i++) {
             t.getColumnModel().getColumn(i).setCellRenderer(r);
         }
-        JLabel info = UiTheme.wrapLabel("Bu testler algoritmaların <b>doğru</b> çalıştığını kanıtlar: üç rota algoritmasının her zaman aynı optimal "
-                + "enerjiyi bulması, DP'nin 300+ rastgele örnekte kaba kuvvet (Backtracking) ile aynı minimum maliyeti bulması ve "
-                + "üretilen her planın fiziksel olarak geçerli olması (batarya hiç eksiye düşmüyor, kapasiteyi aşmıyor). "
-                + "Komut satırından: <code>java AlgorithmTests</code>", 820, UiTheme.FONT_SMALL, UiTheme.TEXT_2);
-        UiTheme.CardPanel c = UiTheme.section("Doğruluk testleri", null, UiTheme.wrapScroll(t));
-        c.add(UiTheme.stack(4, UiTheme.label("Doğruluk testleri", UiTheme.FONT_H2, UiTheme.TEXT), info), BorderLayout.NORTH);
-        return c;
+        JScrollPane sp = UiTheme.wrapScroll(t);
+        sp.setPreferredSize(new Dimension(400, 34 + 8 * 31));
+        return UiTheme.section("Doğruluk testleri", "Rota algoritmaları birbiriyle, DP ise kaba kuvvetle karşılaştırılır; planlar adım adım simüle edilir.", sp);
     }
 
     private JComponent buildConditions() {
@@ -253,7 +286,7 @@ public class BenchmarkPanel extends JPanel {
         conditions.setFont(UiTheme.FONT_MONO);
         conditions.setForeground(UiTheme.TEXT);
         conditions.setBorder(new EmptyBorder(10, 12, 10, 12));
-        return UiTheme.section("Deney koşulları", "Raporda belirtilmesi gereken test ortamı ve parametreler (benchmark_conditions.txt)",
+        return UiTheme.section("Deney koşulları", "benchmark_conditions.txt",
                 UiTheme.wrapScroll(conditions));
     }
 
@@ -515,7 +548,7 @@ public class BenchmarkPanel extends JPanel {
 
     private void runTestsAsync() {
         setBusy(true, "Doğruluk testleri çalışıyor...");
-        showSub("Doğruluk testleri");
+        showSub(TESTS_TAB);
         SwingWorker<List<AlgorithmTests.TestCase>, Void> worker = new SwingWorker<>() {
             @Override
             protected List<AlgorithmTests.TestCase> doInBackground() {

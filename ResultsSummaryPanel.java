@@ -24,7 +24,7 @@ public class ResultsSummaryPanel extends JPanel {
 
     private final BigFact f1 = new BigFact(UiTheme.SUCCESS);
     private final BigFact f2 = new BigFact(UiTheme.C_ASTAR);
-    private final BigFact f3 = new BigFact(UiTheme.C_DP);
+    private final BigFact f3 = new BigFact(UiTheme.C_GREEDY);
     private final BigFact f4 = new BigFact(UiTheme.C_BACKTRACK);
     private final ScoreTable routeTable = new ScoreTable();
     private final ScoreTable chargeTable = new ScoreTable();
@@ -40,8 +40,7 @@ public class ResultsSummaryPanel extends JPanel {
 
         page.addRow(UiTheme.stack(3,
                 UiTheme.label("Sonuç: hangi algoritma daha iyi?", UiTheme.FONT_H1, UiTheme.TEXT),
-                UiTheme.label("Performans testinin sonuçları tek bakışta. Yeşil hücre = o satırda en iyi. "
-                        + "Ayrıntılı grafikler ve tablolar diğer sekmelerde.", UiTheme.FONT_SMALL, UiTheme.TEXT_2)), 12);
+                UiTheme.label("Yeşil hücre = o satırda en iyi değer.", UiTheme.FONT_SMALL, UiTheme.TEXT_2)), 12);
         page.addRow(UiTheme.columns(12, f1, f2, f3, f4), 12);
 
         page.addRow(UiTheme.columns(12,
@@ -96,7 +95,7 @@ public class ResultsSummaryPanel extends JPanel {
                 ? "rota algoritması her ölçekte <b>aynı optimal rotayı</b> buldu (100 – " + UiTheme.fmtInt(big.nodeCount) + " düğüm)"
                 : "rota algoritmaları farklı sonuç buldu — kontrol edin");
         f2.set("%" + UiTheme.fmt(save, 0), "<b>daha az düğüm</b>: A*, rastgele sorgularda Dijkstra'dan bu kadar az iş yaptı");
-        f3.set("%" + UiTheme.fmt(dev, 0), "<b>daha ucuz</b>: DP planı, Greedy planına göre ortalama bu kadar tasarruf etti");
+        f3.set("+%" + UiTheme.fmt(dev, 0), "<b>Greedy daha pahalı</b>: aynı rotada, DP planına göre ortalama ücret farkı");
         f4.set(exp.isEmpty() ? "–" : maxK + " durak",
                 exp.isEmpty() ? " " : "DP " + UiTheme.fmtMs(dpAtMax) + "'de çözdü; kaba kuvvet (Backtracking) <b>en fazla "
                         + lastBtK + " durak</b> çözebildi");
@@ -140,12 +139,12 @@ public class ResultsSummaryPanel extends JPanel {
                                 cross("≈ " + lastBtK + " durak")), 0, 1),
                         new Row("Karmaşıklık", cells(text("O(K)"), text("O(K·B)"), text("O(B^K)")), -1)
                 });
-        chargeVerdict.show("<b>Önerimiz: Dinamik Programlama.</b> Her zaman en ucuz planı buluyor ve bunun bedeli "
+        chargeVerdict.show("<b>Önerimiz: Dinamik Programlama.</b> Verilen rotada her zaman en ucuz planı buluyor ve bunun bedeli "
                 + "1 ms'nin altında. Greedy hızlı ama ortalama %" + UiTheme.fmt(dev, 0) + " pahalı; Backtracking optimal ama üstel.",
                 UiTheme.SUCCESS_SOFT, UiTheme.SUCCESS);
 
         finalVerdict.show("<b>Sonuç:</b> rota bulmak için <b>A*</b>, şarj planlamak için <b>Dinamik Programlama</b>. "
-                + "İkisi birlikte hem en az enerjiyi hem en düşük ücreti, ihmal edilebilir sürede garanti ediyor.",
+                + "A* en az enerjili rotayı, DP bu rota üzerindeki en ucuz şarj planını garanti eder; daha uzun ama daha ucuz bir rota aranmaz.",
                 UiTheme.SUCCESS_SOFT, UiTheme.SUCCESS);
     }
 

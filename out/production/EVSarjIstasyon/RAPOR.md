@@ -2,11 +2,13 @@
 
 ## Elektrikli Araç (EV) Rota ve Şarj Maliyeti Planlayıcı
 
-> **Not:** Bölüm 8'deki sayısal sonuçlar geliştirme ortamında (Linux, 2 çekirdek, OpenJDK 21) alınmıştır.
-> Teslimden önce uygulamadaki **Sonuçlar → "Performans testini çalıştır"** butonuyla (veya
-> `java BenchmarkRunner`) kendi bilgisayarınızda yeniden ölçüp tabloları `benchmark_*.csv` ve
-> `benchmark_conditions.txt` dosyalarındaki değerlerle güncelleyin. Mutlak süreler donanıma göre değişir;
-> algoritmalar arasındaki oranlar ve büyüme eğilimleri aynı kalır.
+| Hazırlayan | Öğrenci no |
+|---|---|
+| [Ad Soyad] | [Öğrenci no] |
+| [Ad Soyad] | [Öğrenci no] |
+| [Ad Soyad] | [Öğrenci no] |
+
+**Dersin öğretim elemanı:** Doç. Dr. Adem Tekerek
 
 ---
 
@@ -153,14 +155,14 @@ Semboller: **V** düğüm, **E** kenar (≈ 4,8·V), **K** rotadaki durak sayıs
 | Union-Find | ≈ O(α(n)) | O(n) | Yol sıkıştırma + rütbeye göre birleştirme. |
 
 Deneysel doğrulama: DP belleği 173 durak ve B = 60 için **188,7 KB**; teorik hesap
-`173 × 61 × (8 + 4 + 4) bayt ≈ 169 KB` + nesne/dizi başlıkları ile örtüşür. B arttıkça DP süresi ve belleği
+`173 × 61 × (8 + 4 + 4) bayt ≈ 169 KB` + nesne/dizi başlıkları ile örtüşür. B arttıkça DP belleği
 **doğrusal** büyür (Deney 4).
 
 ---
 
 ## 5. Doğruluk Testleri (`AlgorithmTests.java`)
 
-Harici kütüphane gerektirmez: `java AlgorithmTests` veya arayüzde **Sonuçlar → Doğruluk testleri**.
+Harici kütüphane gerektirmez: `java AlgorithmTests` veya arayüzde **Sonuçlar → Testler ve deney koşulları**.
 
 | Kod | Test | Sonuç |
 |---|---|---|
@@ -182,11 +184,12 @@ pahalı olmadığını kontrol eder; ihlal olursa deney hata vererek durur.
 
 | Sekme | İçerik |
 |---|---|
-| 1 · Genel Bakış | Problem ve 3 adımlı çözüm akışı; iki alt problem ve algoritmaları (yaklaşım + Big-O); yönerge şartları kontrol listesi; tıklanabilir sunum rehberi; ayrıntılı karmaşıklık analizi ve hazır fonksiyon gerekçeleri |
-| 2 · Rota Planla | Kalkış/varış ve batarya seçimi; tek tıkla hazır senaryolar; harita üzerinde rota ve şarj durakları; özet kutuları; durak durak plan |
-| 3 · Algoritma Karşılaştırması | Dijkstra / A* / Bellman-Ford kartları; Dijkstra ve A*'ın düğümleri işleme sırasını gösteren arama animasyonu; taranan düğüm, gevşetme, süre, bellek çubukları; Greedy / DP kartları ve batarya grafiği; sade Türkçe yorum |
-| 4 · Dinamik Programlama | DP tablosunun ısı haritası, optimal karar yolu, yinelemenin açıklaması |
-| 5 · Sonuçlar | **Özet:** büyük rakamlarla 4 ana bulgu ve iki "algoritma karnesi" (en iyi değer yeşil, tek cümlelik öneri); **Grafikler:** her grafiğin altında "Ne görüyoruz?" cümlesi; tablolar, doğruluk testleri, deney koşulları |
+| 1 · Genel Bakış | Problem; iki alt problem ve algoritmaları (yaklaşım + Big-O); zorunlu şartların karşılandığı yerler |
+| 2 · Rota Planla | Kalkış/varış ve batarya seçimi; hazır senaryolar; haritada rota ve şarj durakları; şarj planı (istenirse tüm duraklar) |
+| 3 · Karşılaştırma | **Rota:** Dijkstra / A* / Bellman-Ford kartları, taranan düğüm, gevşetme, süre ve bellek, arama animasyonu. **Şarj:** Greedy / DP kartları ve batarya grafiği |
+| 4 · Dinamik Programlama | DP tablosunun ısı haritası, optimal karar yolu, yinelemenin kısa açıklaması |
+| 5 · Sonuçlar | **Özet:** ana bulgular ve algoritma karneleri; **Grafik ve tablolar:** 4 deneyin sonuçları; **Testler ve deney koşulları** |
+| 6 · Karmaşıklık | Big-O tablosu, karmaşıklık gerekçeleri, hazır fonksiyonların gerekçesi |
 
 Her algoritmanın tüm uygulamada tek bir rengi vardır (Dijkstra turuncu, A* mavi, Bellman-Ford camgöbeği,
 Greedy kırmızı, DP yeşil, Backtracking mor). Renkler renk körlüğü ayrımı açısından doğrulanmış bir paletten seçildi.
@@ -203,11 +206,11 @@ Greedy kırmızı, DP yeşil, Backtracking mor). Renkler renk körlüğü ayrım
 | Kalite sorguları | Her ölçekte 10 rastgele (başlangıç, hedef) çifti, tohum `7 × n` |
 | Batarya | Kapasite 60 kWh, başlangıç 25 kWh, 1 kWh ayrıklaştırma |
 | Isınma | 2.000 düğümlü grafta 40 tekrar (JIT derlemesi) |
-| Süre ölçümü | `System.nanoTime()`, 5–41 tekrar, **medyan** raporlanır |
+| Süre ölçümü | `System.nanoTime()`, 3–41 tekrar, **medyan** raporlanır |
 | Bellek ölçümü | `ThreadMXBean.getCurrentThreadAllocatedBytes()` — algoritmanın çalıştığı süre boyunca heap'te ayırdığı bayt (GC'den etkilenmez) |
 | Deney 3 | K = 3…40 durak, B = 30 kWh, segment 3–9 kWh, tohum 2026; Backtracking 40 milyon düğüm limiti |
 | Deney 4 | 10.000 düğümlü grafta aynı rota, B = 40…300 kWh |
-| Ortam (bu rapordaki sayılar) | Linux, 2 çekirdek, OpenJDK 21 — kendi ortamınız `benchmark_conditions.txt`'ye otomatik yazılır |
+| Ortam (bu rapordaki sayılar) | Windows 11 (amd64), 16 mantıksal çekirdek, OpenJDK 25, en fazla 4.022 MB heap; ölçüm tarihi 11.12.2026 (`benchmark_conditions.txt`) |
 
 > Önceki sürümde bellek `Runtime.totalMemory() − freeMemory()` ile ölçülüyordu; ölçüm sırasında çöp toplayıcı
 > çalıştığında **0,00 KB** gibi anlamsız değerler çıkıyordu. Yeni `MemoryMeter` sınıfı bu sorunu giderir.
@@ -220,19 +223,19 @@ Greedy kırmızı, DP yeşil, Backtracking mor). Renkler renk körlüğü ayrım
 
 | Düğüm | Kenar | Rota durağı | Enerji (kWh, 3'ü de aynı) | Dijkstra | A* | Bellman-Ford | B-F tur |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 100 | 502 | 15 | 30,25 | 0,047 ms | 0,050 ms | 0,172 ms | 9 |
-| 1.000 | 4.792 | 55 | 101,14 | 0,71 ms | 0,69 ms | 2,05 ms | 31 |
-| 5.000 | 24.196 | 120 | 233,01 | 5,3 ms | 4,6 ms | 16,3 ms | 63 |
-| 10.052 | 48.554 | 173 | 330,48 | 6,3 ms | 11,8 ms | 33,0 ms | 88 |
-| 50.150 | 242.948 | 383 | 738,60 | 61,5 ms | 65,7 ms | 168,8 ms | 188 |
+| 100 | 502 | 15 | 30,25 | 0,012 ms | 0,014 ms | 0,012 ms | 9 |
+| 1.000 | 4.792 | 55 | 101,14 | 0,242 ms | 0,263 ms | 0,313 ms | 31 |
+| 5.000 | 24.196 | 120 | 233,01 | 1,36 ms | 1,60 ms | 3,23 ms | 63 |
+| 10.052 | 48.554 | 173 | 330,48 | 3,16 ms | 3,70 ms | 9,40 ms | 88 |
+| 50.150 | 242.948 | 383 | 738,60 | 33,9 ms | 33,1 ms | 100,3 ms | 188 |
 
 | Düğüm | Dijkstra gevşetme | A* gevşetme | B-F gevşetme | Dijkstra bellek | A* bellek | B-F bellek |
 |---:|---:|---:|---:|---:|---:|---:|
-| 100 | 251 | 223 | 3.299 | 33 KB | 30 KB | 24 KB |
-| 1.000 | 2.395 | 2.097 | 95.807 | 487 KB | 453 KB | 346 KB |
-| 5.000 | 12.098 | 11.356 | 996.096 | 2,1 MB | 2,4 MB | 1,8 MB |
-| 10.052 | 24.276 | 23.122 | 2.815.708 | 4,9 MB | 4,3 MB | 3,6 MB |
-| 50.150 | 121.471 | 112.477 | 29.563.043 | 21,9 MB | 20,3 MB | 17,8 MB |
+| 100 | 251 | 223 | 3.299 | 26 KB | 23 KB | 16 KB |
+| 1.000 | 2.395 | 2.097 | 95.807 | 409 KB | 386 KB | 268 KB |
+| 5.000 | 12.098 | 11.356 | 996.096 | 2,1 MB | 2,1 MB | 1,4 MB |
+| 10.052 | 24.276 | 23.122 | 2.815.708 | 4,2 MB | 4,2 MB | 2,8 MB |
+| 50.150 | 121.471 | 112.477 | 29.563.043 | 21,9 MB | 20,3 MB | 14,0 MB |
 
 **Yorum:**
 
@@ -242,47 +245,48 @@ Greedy kırmızı, DP yeşil, Backtracking mor). Renkler renk körlüğü ayrım
   sabitlendi; bu yüzden gerçek süre farkı ~3 kat ile sınırlı kaldı (bellek erişimi düz dizilerde, döngü çok basit).
 * **A*** köşeden köşeye sorguda Dijkstra'dan yalnızca %5–18 daha az düğüm açtı: hedef grafın en uzak ucunda
   olduğunda Dijkstra zaten neredeyse tüm grafı taramak zorunda. **Rastgele sorgularda** ise A* ortalama
-  **%53–60 daha az düğüm** taradı (Deney 2'deki 10 sorgu). Sezgisel tahminin hesaplama maliyeti nedeniyle süre
-  kazancı düğüm kazancından küçüktür.
+  **%53–60 daha az düğüm** taradı (Deney 2'deki 10 sorgu). Sezgisel tahminin de bir hesaplama maliyeti
+  vardır: köşeden köşeye sorguda A* 10.052 düğüme kadar Dijkstra'dan biraz yavaş, 50.150 düğümde ise yaklaşık aynı hızdadır.
 * Dijkstra/A*'ın belleği HashMap kutulama (`Integer`, `Double`) nedeniyle Bellman-Ford'un düz dizilerinden biraz
   fazladır; üçü de O(V+E) ile doğrusal büyür.
 
 ### 8.2 Deney 2 — Şarj planlama: çözüm kalitesi
 
-| Düğüm | Durak | Greedy (TL) | DP (TL) | Sapma | Ort. sapma (10 sorgu) | Maks. sapma | Greedy'nin optimal olduğu sorgu oranı | Greedy süre | DP süre |
+| Düğüm | Durak | Greedy (TL) | DP (TL) | Sapma | Ort. sapma (10 sorgu) | Maks. sapma | Greedy optimal | Greedy süre | DP süre |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 100 | 15 | 83,27 | 72,42 | +%15,0 | +%0,0 | +%0,0 | %100 | 0,010 ms | 0,020 ms |
-| 1.000 | 55 | 933,67 | 702,72 | +%32,9 | +%15,9 | +%43,7 | %30 | 0,036 ms | 0,070 ms |
-| 5.000 | 120 | 2.401,82 | 1.811,26 | +%32,6 | +%26,7 | +%66,7 | %10 | 0,012 ms | 0,287 ms |
-| 10.052 | 173 | 3.496,55 | 2.727,32 | +%28,2 | +%20,5 | +%35,2 | %10 | 0,013 ms | 0,238 ms |
-| 50.150 | 383 | 8.117,77 | 6.158,35 | +%31,8 | +%26,5 | +%42,1 | %0 | 0,027 ms | 0,272 ms |
+| 100 | 15 | 83,27 | 72,42 | +%15,0 | +%0,0 | +%0,0 | %100 | 0,0037 ms | 0,0029 ms |
+| 1.000 | 55 | 933,67 | 702,72 | +%32,9 | +%15,9 | +%43,7 | %30 | 0,0006 ms | 0,011 ms |
+| 5.000 | 120 | 2.401,82 | 1.811,26 | +%32,6 | +%26,7 | +%66,7 | %10 | 0,0014 ms | 0,023 ms |
+| 10.052 | 173 | 3.496,55 | 2.727,32 | +%28,2 | +%20,5 | +%35,2 | %10 | 0,0029 ms | 0,052 ms |
+| 50.150 | 383 | 8.117,77 | 6.158,35 | +%31,8 | +%26,5 | +%42,1 | %0 | 0,0054 ms | 0,086 ms |
 
 **Yorum:**
 
-* DP **her durumda** en düşük maliyeti buldu; Greedy uzun rotalarda ortalama **%20–27 daha pahalı**.
-* Rota uzadıkça Greedy'nin optimumu bulma olasılığı düşüyor (%100 → %0): fiyat farkı fırsatlarının sayısı
+* DP **her durumda** en düşük maliyeti buldu; Greedy uzun rotalarda ortalama **%16–27 daha pahalı** (1.000 düğüm ve üzeri).
+* "Greedy optimal" sütunu, 10 rastgele sorgunun yüzde kaçında Greedy'nin en ucuz planı bulduğunu gösterir. Rota uzadıkça Greedy'nin optimumu bulma olasılığı düşüyor (%100 → %0): fiyat farkı fırsatlarının sayısı
   durak sayısıyla artıyor ve "sadece bir sonraki istasyona bakma" stratejisi bunları kaçırıyor.
-* Bedeli süre: DP, Greedy'den 2–23 kat yavaş — ama mutlak olarak **1 ms'nin altında**. Bu problem boyutunda
+* Bedeli süre: 1.000 düğüm ve üzerinde DP, Greedy'den yaklaşık 16–19 kat yavaş — ama mutlak olarak **0,1 ms'nin altında**. Bu problem boyutunda
   optimal çözümün maliyeti ihmal edilebilir.
 * Gerçek Türkiye ağında fiyatlar (7,60–12,40 TL) birbirine yakın olduğu için fark küçüktür: örn. Rize → Edirne
-  rotasında DP 2.283,40 TL, Greedy 2.336,40 TL (53 TL, %2,3 tasarruf); 3.185 geçerli şehir çiftinin 1.628'inde DP
+  rotasında DP 2.283,40 TL, Greedy 2.336,40 TL (DP 53 TL daha ucuz, Greedy %2,3 daha pahalı); 3.185 geçerli şehir çiftinin 1.628'inde DP
   daha ucuz, kalanında Greedy de optimal.
 
 ### 8.3 Deney 3 — Üstel vs polinom: DP neden gerekli?
 
 | Durak (K) | DP süre | Backtracking süre | Backtracking aranan düğüm |
 |---:|---:|---:|---:|
-| 3 | 0,001 ms | 0,06 ms | 9 |
-| 5 | 0,001 ms | 0,18 ms | 484 |
-| 6 | 0,001 ms | 2,4 ms | 9.440 |
-| 7 | 0,002 ms | 2,9 ms | 169.558 |
-| 8 | 0,005 ms | 32,8 ms | 1.172.420 |
-| 9 | 0,005 ms | 402,7 ms | 31.403.139 |
-| 10 | 0,006 ms | limit aşıldı | > 40.000.000 |
-| 40 | 0,010 ms | — | — |
+| 3 | 0,0006 ms | 0,0018 ms | 9 |
+| 4 | 0,0008 ms | 0,0016 ms | 110 |
+| 5 | 0,0008 ms | 0,0040 ms | 484 |
+| 6 | 0,0010 ms | 0,058 ms | 9.440 |
+| 7 | 0,0012 ms | 0,905 ms | 169.558 |
+| 8 | 0,0013 ms | 6,89 ms | 1.172.420 |
+| 9 | 0,0018 ms | 179,1 ms | 31.403.139 |
+| 10 | 0,0019 ms | limit aşıldı | > 40.000.000 |
+| 40 | 0,0065 ms | — | — |
 
 **Yorum:** Aranan düğüm sayısı her ek durakta ~4–27 kat artıyor (O(B^K)). Backtracking dal-sınır budamasına
-rağmen **10 durakta** pratik olarak çözülemez hale gelirken DP 40 durakta bile 0,01 ms'de bitiyor. Çözülebilen
+rağmen **10 durakta** pratik olarak çözülemez hale gelirken DP 40 durakta bile 0,01 ms'nin altında bitiyor. Çözülebilen
 tüm K değerlerinde iki yöntem **aynı maliyeti** buldu. Bu, dinamik programlamanın örtüşen alt problemleri bir kez
 çözmesinin somut faydasıdır.
 
@@ -290,15 +294,19 @@ tüm K değerlerinde iki yöntem **aynı maliyeti** buldu. Bu, dinamik programla
 
 | B (kWh) | DP süre | DP bellek | Greedy süre | DP (TL) | Greedy (TL) |
 |---:|---:|---:|---:|---:|---:|
-| 40 | 0,050 ms | 135 KB | 0,013 ms | 2.815,61 | 3.528,67 |
-| 60 | 0,071 ms | 189 KB | 0,010 ms | 2.727,32 | 3.496,55 |
-| 100 | 0,104 ms | 297 KB | 0,012 ms | 2.679,16 | 3.419,49 |
-| 200 | 0,189 ms | 567 KB | 0,012 ms | 2.643,93 | 3.278,51 |
-| 300 | 0,275 ms | 837 KB | 0,012 ms | 2.622,03 | 3.058,86 |
+| 40 | 0,051 ms | 135 KB | 0,0028 ms | 2.815,61 | 3.528,67 |
+| 60 | 0,065 ms | 189 KB | 0,0027 ms | 2.727,32 | 3.496,55 |
+| 80 | 0,093 ms | 243 KB | 0,0030 ms | 2.691,50 | 3.488,37 |
+| 100 | 0,054 ms | 297 KB | 0,0018 ms | 2.679,16 | 3.419,49 |
+| 150 | 0,081 ms | 432 KB | 0,0018 ms | 2.656,93 | 3.343,46 |
+| 200 | 0,106 ms | 567 KB | 0,0018 ms | 2.643,93 | 3.278,51 |
+| 300 | 0,169 ms | 837 KB | 0,0020 ms | 2.622,03 | 3.058,86 |
 
-**Yorum:** K sabitken (173 durak) DP'nin süresi ve belleği B ile **doğrusal** artıyor (B 7,5 kat → bellek 6,2 kat,
-süre 5,5 kat; sabit ek maliyetler nedeniyle tam 7,5 değil). Greedy'nin süresi B'den bağımsız (O(K)). Büyük batarya
-DP'ye daha fazla esneklik verdiği için optimal maliyet düşüyor.
+**Yorum:** K sabitken (173 durak) DP'nin belleği B ile **doğrusal** artıyor: B 7,5 kat olunca bellek 6,2 kat
+(sabit ek maliyetler nedeniyle tam 7,5 değil). Süre de genel olarak artıyor (3,3 kat), ancak ölçümler 0,2 ms'nin
+altında olduğu için dalgalıdır (örneğin B = 100, B = 80'den kısa sürmüştür); doğrusal büyümenin sağlam göstergesi
+bellektir. Greedy'nin süresi B'ye bağlı değildir (O(K)). Büyük batarya DP'ye daha fazla esneklik verdiği için
+optimal maliyet düşüyor.
 
 ---
 
@@ -325,7 +333,7 @@ Yönerge gereği tüm algoritmaların temel mantığı tarafımızdan kodlanmı�
 | Gerçek yaşam / endüstriyel problem | EV şehirlerarası rota + şarj maliyeti; gerçek Türkiye ağı (Bölüm 1–2) |
 | En az 3 algoritma, en az 2 tasarım yaklaşımı | 6 algoritma, 4 yaklaşım: Açgözlü, Sezgisel arama, Dinamik programlama, Geri izleme (Bölüm 3) |
 | Aynı alt problem en az 2 yöntemle | Rota: Dijkstra / A* / Bellman-Ford. Şarj: Greedy / DP / Backtracking (Bölüm 3, 8) |
-| Big-O zaman ve uygun durumlarda bellek | Bölüm 4, her sınıfın başındaki açıklama, arayüzde 5. sekme |
+| Big-O zaman ve uygun durumlarda bellek | Bölüm 4, her sınıfın başındaki açıklama, arayüzde 6. sekme (Karmaşıklık) |
 | Doğruluk, süre, çözüm kalitesi, ölçeklenebilirlik | Bölüm 5 (8 test), Bölüm 8 (4 deney, 100–50.000 düğüm) |
 | Temel mantık öğrencilerce kodlandı; hazırlar gerekçeli | Bölüm 9 |
 | Test verisi ve deney koşulları belgeli; uygulama + kod + rapor | Bölüm 2.1, 7; `benchmark_*.csv`, `benchmark_conditions.txt`; bu rapor |
@@ -340,7 +348,9 @@ Yönerge gereği tüm algoritmaların temel mantığı tarafımızdan kodlanmı�
 * Batarya 1 kWh adımla ayrıklaştırılmıştır; daha ince adım DP'nin doğruluğunu artırır, maliyeti O(K·B)'ye göre büyür.
 * Rota ve şarj planı iki aşamada çözülür (önce en az enerjili rota, sonra o rotada en ucuz şarj). Durum uzayını
   (düğüm, batarya) olarak genişleten tek aşamalı bir DP/Dijkstra, daha uzun ama daha ucuz istasyonlardan geçen
-  rotaları da değerlendirebilir.
+  rotaları da değerlendirebilir. Bu nedenle DP'nin optimalliği **seçilen rota için** geçerlidir. Türkiye ağında
+  60 kWh kapasite ve 20 kWh başlangıç şarjıyla 3.192 yönlü şehir çifti denendiğinde 115 çiftte başka bir rotanın toplam
+  şarj ücreti daha düşük çıkmış, 7 çiftte ise en az enerjili rota tamamlanamazken başka bir rota mümkün olmuştur.
 
 ---
 
