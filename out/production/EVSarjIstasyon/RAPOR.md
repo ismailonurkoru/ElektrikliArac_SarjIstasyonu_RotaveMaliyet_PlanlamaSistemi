@@ -1,4 +1,4 @@
-# BMT317 Algoritmalar Dönem Projesi — Proje Raporu
+# BMT317 Algoritmalar Dönem Projesi Raporu
 
 ## Elektrikli Araç (EV) Rota ve Şarj Maliyeti Planlayıcı
 
@@ -14,19 +14,14 @@
 
 ## 1. Problem Tanımı ve Amaç
 
-Elektrikli araçla şehirlerarası yolculuk yapan bir sürücü iki soruyla karşılaşır:
+Elektrikli araçla şehirlerarası yola çıkan bir sürücünün iki kararı vardır: hangi yoldan gideceği ve nerede, ne kadar
+şarj edeceği. İlk kararda toplam enerji tüketimi (kWh) en az olan rotayı arıyoruz. İkincisinde batarya yolda bitmemeli,
+kapasite aşılmamalı ve istasyonların farklı birim fiyatlarına (TL/kWh) rağmen toplam şarj ücreti en düşük olmalı.
+Elektrikli kargo filoları ve navigasyon uygulamaları da aynı iki problemle uğraşır.
 
-1. **Hangi yoldan gitmeliyim?** — Toplam enerji tüketimi (kWh) en az olan rota.
-2. **Nerede, ne kadar şarj etmeliyim?** — Batarya hiçbir yolda bitmeden, kapasiteyi aşmadan,
-   istasyonların farklı birim fiyatları (TL/kWh) altında **toplam şarj ücretini en aza indiren** plan.
-
-Bu iki alt problem gerçek hayatta bir arada çözülmesi gereken lojistik/enerji optimizasyonu problemleridir
-(filo yönetimi, kargo elektrikli araçları, navigasyon uygulamaları).
-
-**Amaç:** Her alt problemi farklı algoritma tasarım yaklaşımlarıyla çözmek, sonuçları doğruluk, çalışma süresi,
-bellek, çözüm kalitesi ve ölçeklenebilirlik açısından karşılaştırmak ve bunu anlaşılır bir arayüzle sunmak.
-
-**Programlama dili:** Java 21+ (Swing arayüz). Harici kütüphane kullanılmamıştır.
+Projede her alt problemi üç ayrı yöntemle çözdük. Yöntemleri doğruluk, çalışma süresi, bellek, çözüm kalitesi ve
+ölçeklenebilirlik bakımından karşılaştırdık; sonuçlar masaüstü uygulamasından izlenebiliyor. Uygulama Java 21 ve üzeriyle
+çalışır, arayüzü Swing ile yazılmıştır. Harici kütüphane kullanmadık.
 
 ---
 
@@ -34,26 +29,29 @@ bellek, çözüm kalitesi ve ölçeklenebilirlik açısından karşılaştırmak
 
 | Kavram | Açıklama | Sınıf |
 |---|---|---|
-| Düğüm | Şarj istasyonu veya kavşak: konum (x, y km), birim fiyat (TL/kWh), şarj ünitesi var/yok | `StationNode` |
-| Kenar | Yönlü yol: mesafe (km), enerji tüketimi (kWh) | `RoadEdge` |
-| Graf | Komşuluk listesi; A* sezgiseli için min(enerji / öklid mesafe) oranını tutar | `Graph` |
+| Düğüm | Şarj istasyonu veya kavşak. Konum (x, y km), birim fiyat (TL/kWh) ve şarj ünitesi bilgisi taşır | `StationNode` |
+| Kenar | Yönlü yol. Mesafe (km) ve enerji tüketimi (kWh) taşır | `RoadEdge` |
+| Graf | Komşuluk listesi. A* sezgiseli için en küçük enerji / öklid mesafe oranını da tutar | `Graph` |
 
 ### 2.1 Test verileri
 
-* **Gerçek Türkiye ağı (`TurkeyMapData`)** — 57 il/otoyol istasyonu, gerçek enlem/boylam, 73 çift yönlü karayolu
-  bağlantısı. Yol mesafesi = kuş uçuşu × 1,14 (karayolu kıvrım katsayısı), tüketim 0,18 kWh/km.
-  Bilecik ve Burdur bilerek "şarj ünitesi yok" olarak tanımlanmıştır (fizibilite senaryosu).
-* **Sentetik ağlar (`GraphGenerator`)** — 100 ile 50.000 düğüm arası, **tohum (seed) değerli** dolayısıyla
-  tekrarlanabilir. Düğümler 2B düzleme dağıtılır, uzamsal ızgara (spatial hashing) ile en yakın komşulara
-  bağlanır, Union-Find ile tek bileşen haline getirilir. Kenar enerjisi:
-  `mesafe × (0,16–0,24 kWh/km) × (1,00–1,25 trafik/eğim)`, fiyatlar 6,50–14,50 TL/kWh, düğümlerin %80'inde
-  şarj ünitesi vardır.
-* **CSV içe/dışa aktarım** — Her ağ `# NODES` / `# EDGES` bölümlü tek bir CSV dosyasına kaydedilip yüklenebilir.
+Türkiye ağı (`TurkeyMapData`) 57 istasyon ve 73 çift yönlü karayolu bağlantısından oluşur. İstasyonlar il merkezlerinde
+ve otoyol üzerindedir, enlem ve boylamları gerçektir. Yol mesafesini kuş uçuşu uzaklığı 1,14 ile çarparak hesapladık;
+bu katsayı karayolunun kıvrımlarını yaklaşık olarak karşılar. Tüketim 0,18 kWh/km alındı. Bilecik ve Burdur'da şarj
+ünitesi yoktur. Bunu, aracın şarjsız bir noktadan geçmek zorunda kaldığı durumu deneyebilmek için bilerek böyle bıraktık.
+
+Büyük ölçekli deneylerde `GraphGenerator` sınıfının ürettiği 100 ile 50.000 düğüm arasındaki sentetik ağları kullandık.
+Üretim tohum (seed) değerine bağlı olduğu için aynı ağ her çalıştırmada yeniden elde edilir. Düğümler iki boyutlu
+düzleme dağıtılır, uzamsal ızgara (spatial hashing) yardımıyla en yakın komşularına bağlanır ve Union-Find ile tek
+bileşende birleştirilir. Kenar enerjisi mesafe × (0,16 ile 0,24 kWh/km arası) × (1,00 ile 1,25 arası trafik/eğim çarpanı)
+formülüyle bulunur. Fiyatlar 6,50 ile 14,50 TL/kWh arasındadır; düğümlerin %80'inde şarj ünitesi vardır.
+
+Her iki ağ türü de `# NODES` ve `# EDGES` bölümleri olan tek bir CSV dosyasına kaydedilip geri yüklenebilir.
 
 ### 2.2 Batarya modeli
 
-Batarya 1 kWh adımlarla ayrıklaştırılır; her yol segmentinin tüketimi yukarı yuvarlanır (`ceil`).
-Greedy, DP ve Backtracking **aynı modeli** kullanır, böylece maliyetleri birebir karşılaştırılabilir.
+Batarya seviyesi 1 kWh adımlarla ilerler ve her yol parçasının tüketimi yukarı yuvarlanır (`ceil`). Greedy, DP ve
+Backtracking bu modeli ortak kullandığı için buldukları maliyetler doğrudan karşılaştırılabilir.
 
 ---
 
@@ -63,120 +61,123 @@ Greedy, DP ve Backtracking **aynı modeli** kullanır, böylece maliyetleri bire
 |---|---|---|---|---|
 | 1 | Dijkstra | Rota bulma | Açgözlü (Greedy) | `DijkstraRouter.java` |
 | 2 | A* | Rota bulma | Sezgisel (bilgili) arama | `AStarRouter.java` |
-| 3 | Bellman-Ford | Rota bulma | **Dinamik programlama** | `BellmanFordRouter.java` |
+| 3 | Bellman-Ford | Rota bulma | Dinamik programlama | `BellmanFordRouter.java` |
 | 4 | Greedy şarj planlayıcı | Şarj planlama | Açgözlü (Greedy) | `GreedyChargingPlanner.java` |
-| 5 | DP şarj optimizasyonu | Şarj planlama | **Dinamik programlama** | `DPChargingOptimizer.java` |
+| 5 | DP şarj optimizasyonu | Şarj planlama | Dinamik programlama | `DPChargingOptimizer.java` |
 | 6 | Backtracking (dal-sınır) | Şarj planlama (doğrulama) | Geri izleme | `BacktrackingChargingPlanner.java` |
-| – | MinHeap | Öncelik kuyruğu | Veri yapısı (ikili yığın) | `MinHeap.java` |
-| – | Union-Find | Graf bağlantılılığı | Veri yapısı | `GraphGenerator.java` |
+|  | MinHeap | Öncelik kuyruğu | Veri yapısı (ikili yığın) | `MinHeap.java` |
+|  | Union-Find | Graf bağlantılılığı | Veri yapısı | `GraphGenerator.java` |
 
-**Toplam:** 6 algoritma, 4 farklı tasarım yaklaşımı. **Aynı alt problem birden fazla yöntemle** çözülmüştür:
-rota bulma 3 yöntemle, şarj planlama 3 yöntemle.
+Altı algoritma dört tasarım yaklaşımına dağılıyor: açgözlü, sezgisel arama, dinamik programlama ve geri izleme.
 
-### 3.1 Dijkstra (Açgözlü)
+### 3.1 Dijkstra (açgözlü)
 
-Başlangıçtan itibaren, kuyruktaki en düşük toplam enerjiye sahip düğüm her adımda **kesinleştirilir**;
-komşularının mesafeleri "gevşetilir" (relaxation). Kenar ağırlıkları negatif olmadığı için kesinleşen bir
-düğümün mesafesi bir daha azalamaz — açgözlü seçim global optimumu verir.
-Öncelik kuyruğu olarak kendi yazdığımız `MinHeap` kullanılır (tembel silme / lazy deletion).
+Algoritma her adımda kuyruktaki en düşük toplam enerjili düğümü kesinleştirir, ardından bu düğümün komşularını gevşetir
+(relaxation). Kenar ağırlıkları negatif olmadığından kesinleşmiş bir düğümün mesafesi sonradan azalamaz. Açgözlü seçim
+bu yüzden en iyi sonucu verir. Öncelik kuyruğu olarak kendi yazdığımız `MinHeap` sınıfını kullandık. Bir düğümün anahtarı
+düştüğünde eski kayıt silinmez, kuyruktan çıktığında atlanır (lazy deletion).
 
-### 3.2 A* (Sezgisel arama)
+### 3.2 A* (sezgisel arama)
 
-Kuyruk anahtarı `f(n) = g(n) + h(n)`'dir. Sezgisel fonksiyon:
-`h(n) = öklidMesafe(n, hedef) × min_e (enerji_e / öklid_e)`.
-Graf her kenar eklenirken bu en küçük oranı günceller; dolayısıyla her kenar için
-`enerji ≥ öklid × oran` olur ve üçgen eşitsizliğinden `h` hem **kabul edilebilir** (gerçek kalan maliyeti asla
-aşmaz) hem **tutarlıdır**. Bu sayede A* Dijkstra ile aynı optimal enerjiyi bulur, ama aramayı hedefe yönlendirdiği
-için daha az düğüm açar.
+Kuyruk anahtarı `f(n) = g(n) + h(n)` olur. Sezgisel fonksiyon şöyledir:
 
-### 3.3 Bellman-Ford (Dinamik programlama)
+`h(n) = öklidMesafe(n, hedef) × min_e (enerji_e / öklid_e)`
 
-* **Alt problem:** `d_k(v)` = başlangıçtan `v`'ye **en fazla k kenar** kullanarak ulaşmanın minimum enerjisi.
-* **Yineleme:** `d_k(v) = min( d_{k-1}(v), min_{(u,v)∈E} d_{k-1}(u) + w(u,v) )`
-* **Başlangıç:** `d_0(s) = 0`, diğerleri `∞`. **Cevap:** `d_{V-1}(hedef)`.
-* Tablo tek boyutlu diziye indirgenir; bir turda hiçbir değer değişmezse erken durulur.
-* V-1 turdan sonra hâlâ iyileşme varsa negatif döngü bildirilir.
-* Dijkstra'dan farkı: **negatif ağırlıklarla da doğru çalışır.** Gerçek EV'lerde yokuş aşağı rejeneratif frenleme
-  negatif enerji (bataryaya geri kazanım) üretebilir; o senaryoda yalnızca Bellman-Ford doğru kalır.
+Graf, her kenar eklendiğinde bu en küçük oranı günceller. Böylece her kenarda `enerji ≥ öklid × oran` sağlanır. Üçgen
+eşitsizliği de kullanılınca `h` gerçek kalan maliyeti hiçbir zaman aşmaz (kabul edilebilir) ve tutarlı kalır. A* bu
+sayede Dijkstra ile aynı enerjiyi bulur, aramayı hedefe yönelttiği için de daha az düğüm açar.
 
-### 3.4 Greedy şarj planlayıcı (Açgözlü)
+### 3.3 Bellman-Ford (dinamik programlama)
 
-Her şarjlı istasyonda yalnızca **bir sonraki şarjlı istasyonun fiyatına** bakılır:
+Alt problem, başlangıçtan `v` düğümüne en fazla `k` kenarla ulaşmanın en düşük enerjisidir ve `d_k(v)` ile gösterilir.
 
-* Buradaki fiyat bir sonrakinden **ucuzsa** → bataryayı doldur (ama varışa kalan enerjiden fazla alma).
-* **Pahalıysa** veya sıradaki nokta varışsa → yalnızca bir sonraki şarj noktasına yetecek kadar al.
+* Yineleme: `d_k(v) = min( d_{k-1}(v), min_{(u,v)∈E} d_{k-1}(u) + w(u,v) )`
+* Başlangıç: `d_0(s) = 0`, diğer düğümler `∞`
+* Cevap: `d_{V-1}(hedef)`
 
-Önek toplamları ve "sonraki şarjlı istasyon" dizisi bir kez O(K)'de hesaplandığı için her karar O(1)'dir.
-Yerel karar verdiği için iki-üç istasyon ilerideki çok daha ucuz fırsatları göremez: **optimal sonuç garanti değildir.**
+Kodda tabloyu tek boyutlu bir diziye indirdik. Bir turda hiçbir değer değişmezse döngü erken biter. V-1 turdan sonra
+hâlâ iyileşme varsa program negatif döngü bildirir.
 
-> İlk sürümdeki bir hata düzeltildi: Greedy, varıştan hemen önce bile "bir sonraki istasyondan ucuzum" diyerek
-> depoyu tamamen dolduruyor ve varışta kullanılmayan enerjiye para ödüyordu. Artık doldurma miktarı
-> `min(kapasite, varışa kalan enerji)` ile sınırlıdır.
+Bellman-Ford negatif ağırlıklı kenarlarda da doğru çalışır. Elektrikli araçlar yokuş aşağı giderken bataryaya enerji geri
+kazandırabilir ve bu durum negatif kenar üretir. Böyle bir veriyle Dijkstra ve A* uygulamalarımız yanlış sonuç verebilir.
 
-### 3.5 DP şarj optimizasyonu (Dinamik programlama)
+### 3.4 Greedy şarj planlayıcı (açgözlü)
 
-* **Durum:** `dp[i][b]` = i. duraktan **b kWh** bataryayla **ayrılmanın** minimum toplam maliyeti (TL).
-* **Başlangıç:** `dp[0][başlangıç şarjı] = 0`, diğerleri `∞`.
-* **Geçiş 1 – şarj** (ünite varsa): `dp[i][b] = min(dp[i][b], dp[i][b-1] + fiyat_i)`
-* **Geçiş 2 – sürüş** (`e_i` kWh harcanır): `dp[i+1][b - e_i] = min(dp[i+1][b - e_i], dp[i][b])`, `b ≥ e_i`
-* **Cevap:** `min_b dp[K-1][b]`; her duraktaki şarj miktarı geri izleme tablolarından (`chargedAtState`,
-  `prevDepartureBattery`) çıkarılır.
-* **Optimal alt yapı:** i. duraktan b ile ayrılmanın en ucuz yolu, (i-1). duraktan bir b' ile ayrılmanın en ucuz
-  yolunu içerir. **Örtüşen alt problemler:** aynı (i, b) durumuna çok farklı şarj geçmişlerinden ulaşılır; DP her
-  durumu bir kez hesaplar.
+Planlayıcı her şarjlı istasyonda yalnızca bir sonraki şarjlı istasyonun fiyatına bakar. Bulunduğu istasyon daha ucuzsa
+bataryayı doldurur, ama varışa kadar gereken enerjiden fazlasını almaz. Daha pahalıysa ya da sıradaki nokta varışsa bir
+sonraki noktaya yetecek kadar alır.
 
-Arayüzdeki **"Dinamik Programlama"** sekmesi bu tabloyu ısı haritası olarak gösterir ve seçilen optimal kararları
-tablo üzerinde işaretler.
+Önek toplamları ile "sonraki şarjlı istasyon" dizisi başta O(K) sürede hesaplanır, sonraki her karar O(1) sürer. Yöntem
+iki üç istasyon ilerideki ucuz fiyatı göremediği için en ucuz planı garanti etmez.
 
-### 3.6 Backtracking (Geri izleme + dal-sınır)
+İlk sürümde Greedy varıştan hemen önce bile bataryayı tamamen dolduruyor, kullanılmayacak enerjiye para ödüyordu.
+Doldurma miktarını `min(kapasite, varışa kalan enerji)` ile sınırlayarak bu hatayı giderdik.
 
-Her şarjlı durakta ayrılış bataryasının tüm olası değerlerini özyinelemeli olarak dener. O ana kadarki en iyi
-maliyetten pahalı dallar budanır (bound); varışa kalan enerjiden fazla şarj denenmez. Sonuç kesin optimaldir, ancak
-süre üsteldir. Projede iki amaçla kullanılır:
+### 3.5 DP şarj optimizasyonu (dinamik programlama)
 
-1. **Doğruluk kanıtı:** küçük örneklerde DP'nin maliyeti Backtracking ile birebir aynı mı? (Test T6)
-2. **DP'nin gerekliliği:** durak sayısı arttıkça üstel büyümeyi deneysel olarak göstermek (Deney 3).
+`dp[i][b]`, i. duraktan b kWh bataryayla ayrılmanın en düşük toplam maliyetidir (TL).
+
+* Başlangıç: `dp[0][başlangıç şarjı] = 0`, diğer hücreler `∞`
+* Şarj geçişi (durakta ünite varsa): `dp[i][b] = min(dp[i][b], dp[i][b-1] + fiyat_i)`
+* Sürüş geçişi (`e_i` kWh harcanır, `b ≥ e_i`): `dp[i+1][b - e_i] = min(dp[i+1][b - e_i], dp[i][b])`
+* Cevap: `min_b dp[K-1][b]`
+
+Hangi durakta kaç kWh alındığını `chargedAtState` ve `prevDepartureBattery` tablolarını geriye doğru izleyerek çıkarıyoruz.
+
+Problem dinamik programlamaya iki nedenle uygundur. i. duraktan b kWh ile ayrılmanın en ucuz yolu, bir önceki duraktan
+uygun bir seviyeyle ayrılmanın en ucuz yolunu içerir (optimal alt yapı). Aynı (i, b) durumuna birçok farklı şarj
+geçmişiyle ulaşılabilir (örtüşen alt problemler) ve DP bu durumların her birini bir kez hesaplar.
+
+Uygulamanın "Dinamik Programlama" sekmesinde tablo ısı haritası olarak çizilir, seçilen kararlar üzerinde işaretlenir.
+
+### 3.6 Backtracking (geri izleme ve dal-sınır)
+
+Her şarjlı durakta ayrılış bataryasının alabileceği bütün değerler özyinelemeyle denenir. O ana kadar bulunan en iyi
+maliyeti aşan dallar budanır, varışa kalan enerjiden fazla şarj hiç denenmez. Sonuç kesin olarak optimaldir ama süre
+üstel büyür.
+
+Bu algoritmayı gerçek planlama için kullanmıyoruz. Küçük örneklerde DP'nin bulduğu maliyeti denetler (T6 testi) ve durak
+sayısı arttıkça kaba kuvvetin nerede tıkandığını gösterir (Deney 3).
 
 ---
 
 ## 4. Karmaşıklık Analizi
 
-Semboller: **V** düğüm, **E** kenar (≈ 4,8·V), **K** rotadaki durak sayısı, **B** batarya kapasitesi (kWh).
+V düğüm sayısını, E kenar sayısını (yaklaşık 4,8·V), K rotadaki durak sayısını, B batarya kapasitesini (kWh) gösterir.
 
 | Algoritma | Zaman | Bellek | Gerekçe |
 |---|---|---|---|
 | Dijkstra | O((V+E) log V) | O(V+E) | Her düğüm bir kez kesinleşir, her kenar bir kez gevşetilir; heap işlemi O(log V). Heap'te en fazla E+1 kayıt. |
 | A* | O((V+E) log V) | O(V+E) | En kötü durumda Dijkstra ile aynı; pratikte daha az düğüm açar. h(n) O(1). |
 | Bellman-Ford | O(V·E) (erken durmayla O(k·E)) | O(V+E) | En fazla V−1 tur, her turda E kenar. k = tablonun sabitlendiği tur sayısı. |
-| Greedy şarj | O(K) | O(K) | Önek toplamı + sonraki şarj istasyonu dizisi O(K); her durak O(1). |
-| DP şarj | O(K·B) | O(K·B) | K × (B+1) hücre, her hücre O(1) geçişle doldurulur; 3 tablo. |
+| Greedy şarj | O(K) | O(K) | Önek toplamı ve sonraki şarj istasyonu dizisi O(K); her durak O(1). |
+| DP şarj | O(K·B) | O(K·B) | K × (B+1) hücre, her hücre O(1) geçişle doldurulur; 3 tablo tutulur. |
 | Backtracking | O(B^K) | O(K) | Her durakta en fazla B+1 seçenek; özyineleme derinliği K. |
 | MinHeap | O(log n) ekle/çıkar | O(n) | İkili yığında sift-up / sift-down ağaç yüksekliği kadar. |
-| Union-Find | ≈ O(α(n)) | O(n) | Yol sıkıştırma + rütbeye göre birleştirme. |
+| Union-Find | ≈ O(α(n)) | O(n) | Yol sıkıştırma ve rütbeye göre birleştirme. |
 
-Deneysel doğrulama: DP belleği 173 durak ve B = 60 için **188,7 KB**; teorik hesap
-`173 × 61 × (8 + 4 + 4) bayt ≈ 169 KB` + nesne/dizi başlıkları ile örtüşür. B arttıkça DP belleği
-**doğrusal** büyür (Deney 4).
+Bellek hesabını ölçümle de karşılaştırdık. 173 duraklı rotada, B = 60 iken DP 188,7 KB bellek ayırdı. Teorik değer
+`173 × 61 × (8 + 4 + 4) bayt ≈ 169 KB`; aradaki fark dizi ve nesne başlıklarından gelir.
 
 ---
 
 ## 5. Doğruluk Testleri (`AlgorithmTests.java`)
 
-Harici kütüphane gerektirmez: `java AlgorithmTests` veya arayüzde **Sonuçlar → Testler ve deney koşulları**.
+Testler `java AlgorithmTests` komutuyla ya da uygulamadaki Sonuçlar sekmesinden çalıştırılır. Sekizi de geçti.
 
-| Kod | Test | Sonuç |
+| Kod | Ne denetleniyor | Sonuç |
 |---|---|---|
-| T1 | MinHeap 50 rastgele dizide her zaman en küçüğü veriyor | Geçti |
-| T2 | Elle hesaplanmış 5 düğümlü grafta 3 algoritma beklenen yolu (0→1→2→3→4, 7 kWh) buluyor | Geçti |
-| T3 | 120 rastgele sorguda Dijkstra = A* = Bellman-Ford | Geçti |
-| T4 | Türkiye ağında **3.192 şehir çiftinin tamamında** 3 algoritma aynı enerjiyi buluyor | Geçti |
-| T5 | Elle hesaplanmış şarj örneği: DP = 200 TL (optimal), Greedy = 220 TL | Geçti |
-| T6 | 300+ rastgele rotada DP maliyeti = Backtracking (kaba kuvvet) maliyeti → **DP optimaldir** | Geçti |
-| T7 | Üretilen tüm planlar simülasyonda geçerli (batarya < 0 veya > kapasite yok, şarjsız durakta şarj yok) | Geçti |
-| T8 | Segment > kapasite olduğunda tüm algoritmalar "geçersiz" diyor | Geçti |
+| T1 | `MinHeap`, 50 rastgele dizide her zaman en küçük anahtarı veriyor | Geçti |
+| T2 | Elle hesaplanmış 5 düğümlü grafta üç algoritma da 0-1-2-3-4 yolunu ve 7 kWh değerini buluyor | Geçti |
+| T3 | 120 rastgele sorguda Dijkstra, A* ve Bellman-Ford aynı enerjiyi buluyor | Geçti |
+| T4 | Türkiye ağındaki 3.192 şehir çiftinin tamamında üç algoritma aynı enerjiyi buluyor | Geçti |
+| T5 | Elle hesaplanmış şarj örneğinde DP 200 TL (optimal), Greedy 220 TL buluyor | Geçti |
+| T6 | 301 rastgele rotada DP maliyeti Backtracking maliyetine eşit çıkıyor | Geçti |
+| T7 | Üretilen planlar adım adım simüle ediliyor; batarya sıfırın altına inmiyor, kapasiteyi aşmıyor, şarjsız durakta şarj alınmıyor | Geçti |
+| T8 | Bir yol parçası kapasiteden uzunsa üç şarj algoritması da planı geçersiz sayıyor | Geçti |
 
-Ayrıca `BenchmarkRunner` her ölçekte üç rota algoritmasının aynı enerjiyi bulduğunu ve DP'nin Greedy'den asla
-pahalı olmadığını kontrol eder; ihlal olursa deney hata vererek durur.
+Performans deneyleri sırasında da denetim sürer. `BenchmarkRunner`, rota algoritmaları farklı enerji bulursa ya da DP
+Greedy'den pahalı çıkarsa hata verip durur.
 
 ---
 
@@ -184,15 +185,15 @@ pahalı olmadığını kontrol eder; ihlal olursa deney hata vererek durur.
 
 | Sekme | İçerik |
 |---|---|
-| 1 · Genel Bakış | Problem; iki alt problem ve algoritmaları (yaklaşım + Big-O); zorunlu şartların karşılandığı yerler |
-| 2 · Rota Planla | Kalkış/varış ve batarya seçimi; hazır senaryolar; haritada rota ve şarj durakları; şarj planı (istenirse tüm duraklar) |
-| 3 · Karşılaştırma | **Rota:** Dijkstra / A* / Bellman-Ford kartları, taranan düğüm, gevşetme, süre ve bellek, arama animasyonu. **Şarj:** Greedy / DP kartları ve batarya grafiği |
-| 4 · Dinamik Programlama | DP tablosunun ısı haritası, optimal karar yolu, yinelemenin kısa açıklaması |
-| 5 · Sonuçlar | **Özet:** ana bulgular ve algoritma karneleri; **Grafik ve tablolar:** 4 deneyin sonuçları; **Testler ve deney koşulları** |
-| 6 · Karmaşıklık | Big-O tablosu, karmaşıklık gerekçeleri, hazır fonksiyonların gerekçesi |
+| 1. Genel Bakış | Problem, algoritmaların yaklaşımı ve Big-O değerleri, zorunlu şartların karşılandığı yerler |
+| 2. Rota Planla | Kalkış, varış ve batarya seçimi, hazır senaryolar, haritada rota, şarj planı |
+| 3. Karşılaştırma | Rota görünümünde Dijkstra, A* ve Bellman-Ford ile arama animasyonu; şarj görünümünde Greedy ve DP ile batarya grafiği |
+| 4. Dinamik Programlama | DP tablosunun ısı haritası ve seçilen kararlar |
+| 5. Sonuçlar | Özet, grafikler, tablolar, doğruluk testleri, deney koşulları |
+| 6. Karmaşıklık | Big-O tablosu, gerekçeler, hazır fonksiyon açıklamaları |
 
-Her algoritmanın tüm uygulamada tek bir rengi vardır (Dijkstra turuncu, A* mavi, Bellman-Ford camgöbeği,
-Greedy kırmızı, DP yeşil, Backtracking mor). Renkler renk körlüğü ayrımı açısından doğrulanmış bir paletten seçildi.
+Bir algoritma bütün ekranlarda aynı renkle gösterilir: Dijkstra turuncu, A* mavi, Bellman-Ford camgöbeği, Greedy kırmızı,
+DP yeşil, Backtracking mor.
 
 ---
 
@@ -200,28 +201,31 @@ Greedy kırmızı, DP yeşil, Backtracking mor). Renkler renk körlüğü ayrım
 
 | Parametre | Değer |
 |---|---|
-| Graf boyutları | 100, 1.000, 5.000, 10.000, 50.000 düğüm (bağlantı için eklenen köprü istasyonlarıyla 10.052 ve 50.150) |
-| Graf tohumu | `42 + n` (her ölçek tekrarlanabilir) |
-| Ana sorgu | Düğüm 0 (sol-alt köşe) → düğüm n−1 (sağ-üst köşe) — en uzun rotalardan biri |
-| Kalite sorguları | Her ölçekte 10 rastgele (başlangıç, hedef) çifti, tohum `7 × n` |
-| Batarya | Kapasite 60 kWh, başlangıç 25 kWh, 1 kWh ayrıklaştırma |
-| Isınma | 2.000 düğümlü grafta 40 tekrar (JIT derlemesi) |
-| Süre ölçümü | `System.nanoTime()`, 3–41 tekrar, **medyan** raporlanır |
-| Bellek ölçümü | `ThreadMXBean.getCurrentThreadAllocatedBytes()` — algoritmanın çalıştığı süre boyunca heap'te ayırdığı bayt (GC'den etkilenmez) |
-| Deney 3 | K = 3…40 durak, B = 30 kWh, segment 3–9 kWh, tohum 2026; Backtracking 40 milyon düğüm limiti |
-| Deney 4 | 10.000 düğümlü grafta aynı rota, B = 40…300 kWh |
-| Ortam (bu rapordaki sayılar) | Windows 11 (amd64), 16 mantıksal çekirdek, OpenJDK 25, en fazla 4.022 MB heap; ölçüm tarihi 11.12.2026 (`benchmark_conditions.txt`) |
+| Graf boyutları | 100, 1.000, 5.000, 10.000 ve 50.000 düğüm. Bağlantı için eklenen köprü istasyonlarıyla son ikisi 10.052 ve 50.150 olur |
+| Graf tohumu | `42 + n` |
+| Ana sorgu | Düğüm 0'dan (sol alt köşe) düğüm n-1'e (sağ üst köşe) |
+| Kalite sorguları | Her ölçekte 10 rastgele başlangıç ve hedef çifti, tohum `7 × n` |
+| Batarya | Kapasite 60 kWh, başlangıç 25 kWh, 1 kWh adım |
+| Isınma | 2.000 düğümlü grafta 40 tekrar (JIT derlemesi için) |
+| Süre ölçümü | `System.nanoTime()`, 3 ile 41 arasında tekrar, medyan değer. Backtracking tek kez çalıştırılır |
+| Bellek ölçümü | `ThreadMXBean.getCurrentThreadAllocatedBytes()`, algoritma çalışırken heap'te ayrılan bayt |
+| Deney 3 | K = 3 ile 40 arası durak, B = 30 kWh, yol parçası 3 ile 9 kWh arası, tohum 2026, Backtracking için 40 milyon düğüm sınırı |
+| Deney 4 | 10.000 düğümlü grafta aynı rota, B = 40 ile 300 kWh arası |
+| Ortam | Windows 11 (amd64), 16 mantıksal çekirdek, OpenJDK 25, en fazla 4.022 MB heap, ölçüm tarihi 11.12.2026 |
 
-> Önceki sürümde bellek `Runtime.totalMemory() − freeMemory()` ile ölçülüyordu; ölçüm sırasında çöp toplayıcı
-> çalıştığında **0,00 KB** gibi anlamsız değerler çıkıyordu. Yeni `MemoryMeter` sınıfı bu sorunu giderir.
+Belleği önceleri `Runtime.totalMemory() - freeMemory()` farkıyla ölçüyorduk. Ölçüm sırasında çöp toplayıcı devreye
+girdiğinde 0,00 KB gibi anlamsız değerler çıkıyordu. Şimdiki `MemoryMeter` sınıfı ayrılan baytı saydığı için çöp
+toplayıcıdan etkilenmiyor. Ortam bilgileri her deneyde `benchmark_conditions.txt` dosyasına yazılır.
 
 ---
 
 ## 8. Deneysel Sonuçlar
 
-### 8.1 Deney 1 — Rota algoritmalarının ölçeklenebilirliği
+### 8.1 Deney 1: Rota algoritmalarının ölçeklenebilirliği
 
-| Düğüm | Kenar | Rota durağı | Enerji (kWh, 3'ü de aynı) | Dijkstra | A* | Bellman-Ford | B-F tur |
+Enerji sütunu tektir, çünkü üç algoritma her ölçekte aynı değeri buldu.
+
+| Düğüm | Kenar | Rota durağı | Enerji (kWh) | Dijkstra | A* | Bellman-Ford | B-F tur |
 |---:|---:|---:|---:|---:|---:|---:|---:|
 | 100 | 502 | 15 | 30,25 | 0,012 ms | 0,014 ms | 0,012 ms | 9 |
 | 1.000 | 4.792 | 55 | 101,14 | 0,242 ms | 0,263 ms | 0,313 ms | 31 |
@@ -237,20 +241,23 @@ Greedy kırmızı, DP yeşil, Backtracking mor). Renkler renk körlüğü ayrım
 | 10.052 | 24.276 | 23.122 | 2.815.708 | 4,2 MB | 4,2 MB | 2,8 MB |
 | 50.150 | 121.471 | 112.477 | 29.563.043 | 21,9 MB | 20,3 MB | 14,0 MB |
 
-**Yorum:**
+50.150 düğümde Bellman-Ford 29,6 milyon, Dijkstra 121 bin kenar gevşetmesi yaptı; oran yaklaşık 243. Süre farkı ise 3 kat
+civarında kaldı. Bunda erken durmanın payı var: tablo, en kötü durumdaki 50.149 tur yerine 188 turda sabitlendi. Ayrıca
+Bellman-Ford düz diziler üzerinde çok basit bir döngü çalıştırıyor.
 
-* Üç algoritma **her ölçekte aynı optimal enerjiyi** buldu (doğruluk).
-* **Bellman-Ford** 50.150 düğümde Dijkstra'nın ~243 katı kenar gevşetmesi yapıyor (29,6 milyon vs 121 bin):
-  O(V·E) ile O((V+E) log V) arasındaki fark. Erken durma sayesinde V−1 = 50.149 yerine yalnızca **188 turda**
-  sabitlendi; bu yüzden gerçek süre farkı ~3 kat ile sınırlı kaldı (bellek erişimi düz dizilerde, döngü çok basit).
-* **A*** köşeden köşeye sorguda Dijkstra'dan yalnızca %5–18 daha az düğüm açtı: hedef grafın en uzak ucunda
-  olduğunda Dijkstra zaten neredeyse tüm grafı taramak zorunda. **Rastgele sorgularda** ise A* ortalama
-  **%53–60 daha az düğüm** taradı (Deney 2'deki 10 sorgu). Sezgisel tahminin de bir hesaplama maliyeti
-  vardır: köşeden köşeye sorguda A* 10.052 düğüme kadar Dijkstra'dan biraz yavaş, 50.150 düğümde ise yaklaşık aynı hızdadır.
-* Dijkstra/A*'ın belleği HashMap kutulama (`Integer`, `Double`) nedeniyle Bellman-Ford'un düz dizilerinden biraz
-  fazladır; üçü de O(V+E) ile doğrusal büyür.
+A* köşeden köşeye sorguda Dijkstra'dan %5 ile %18 arasında daha az düğüm açtı. Hedef en uzak köşede olunca Dijkstra
+grafın neredeyse tamamını dolaşıyor, A* için de kazanılacak yer pek kalmıyor. Rastgele seçilen 10 sorguda ortalama
+tasarruf ölçeğe göre %53 ile %60 arasında. Düğüm sayısındaki bu azalma ana sorguda süreye yansımadı. A* 10.052 düğüme
+kadar Dijkstra'dan biraz yavaş, 50.150 düğümde onunla yaklaşık aynı hızda çalıştı; sezgisel fonksiyonu hesaplamanın da
+bir maliyeti var.
 
-### 8.2 Deney 2 — Şarj planlama: çözüm kalitesi
+Bellekte sıra değişiyor. Dijkstra ile A* `HashMap` içinde `Integer` ve `Double` nesneleri tuttuğu için düz dizi kullanan
+Bellman-Ford'dan fazla yer ayırdı. Üçünün belleği de graf boyutuyla yaklaşık doğru orantılı büyüdü.
+
+### 8.2 Deney 2: Şarj planlamada çözüm kalitesi
+
+Sapma, Greedy maliyetinin DP maliyetini yüzde kaç aştığını gösterir. İlk sapma sütunu ana sorguya, ortalama ve en büyük
+sapma 10 rastgele sorguya aittir. "Greedy optimal" sütunu bu 10 sorgunun yüzde kaçında Greedy'nin en ucuz planı bulduğunu verir.
 
 | Düğüm | Durak | Greedy (TL) | DP (TL) | Sapma | Ort. sapma (10 sorgu) | Maks. sapma | Greedy optimal | Greedy süre | DP süre |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -260,18 +267,18 @@ Greedy kırmızı, DP yeşil, Backtracking mor). Renkler renk körlüğü ayrım
 | 10.052 | 173 | 3.496,55 | 2.727,32 | +%28,2 | +%20,5 | +%35,2 | %10 | 0,0029 ms | 0,052 ms |
 | 50.150 | 383 | 8.117,77 | 6.158,35 | +%31,8 | +%26,5 | +%42,1 | %0 | 0,0054 ms | 0,086 ms |
 
-**Yorum:**
+1.000 düğüm ve üzerinde Greedy, rastgele sorgularda ortalama %16 ile %27 arasında daha pahalı plan üretti. 100 düğümlük
+grafta 10 sorgunun hepsinde en ucuz planı buldu, 50.150 düğümde hiçbirinde bulamadı. Rota uzadıkça ileride daha ucuz bir
+istasyon çıkma ihtimali artıyor ve Greedy bunu göremiyor.
 
-* DP **her durumda** en düşük maliyeti buldu; Greedy uzun rotalarda ortalama **%16–27 daha pahalı** (1.000 düğüm ve üzeri).
-* "Greedy optimal" sütunu, 10 rastgele sorgunun yüzde kaçında Greedy'nin en ucuz planı bulduğunu gösterir. Rota uzadıkça Greedy'nin optimumu bulma olasılığı düşüyor (%100 → %0): fiyat farkı fırsatlarının sayısı
-  durak sayısıyla artıyor ve "sadece bir sonraki istasyona bakma" stratejisi bunları kaçırıyor.
-* Bedeli süre: 1.000 düğüm ve üzerinde DP, Greedy'den yaklaşık 16–19 kat yavaş — ama mutlak olarak **0,1 ms'nin altında**. Bu problem boyutunda
-  optimal çözümün maliyeti ihmal edilebilir.
-* Gerçek Türkiye ağında fiyatlar (7,60–12,40 TL) birbirine yakın olduğu için fark küçüktür: örn. Rize → Edirne
-  rotasında DP 2.283,40 TL, Greedy 2.336,40 TL (DP 53 TL daha ucuz, Greedy %2,3 daha pahalı); 3.185 geçerli şehir çiftinin 1.628'inde DP
-  daha ucuz, kalanında Greedy de optimal.
+DP aynı ölçeklerde Greedy'den 16 ile 19 kat yavaş. Yine de en uzun rotada 0,086 ms sürdüğü için bu fark uygulamada
+hissedilmez.
 
-### 8.3 Deney 3 — Üstel vs polinom: DP neden gerekli?
+Türkiye ağında fark daha küçük, çünkü fiyatlar birbirine yakın (7,60 ile 12,40 TL arası). Kapasite 60, başlangıç şarjı
+20 kWh iken Rize-Edirne rotasında DP 2.283,40 TL, Greedy 2.336,40 TL buldu; Greedy 53 TL (%2,3) pahalı. Aynı ayarlarla plan
+üretilebilen 3.185 şehir çiftinin 1.628'inde DP daha ucuz, kalan 1.557 çiftte iki yöntem aynı maliyeti veriyor.
+
+### 8.3 Deney 3: DP neden gerekli?
 
 | Durak (K) | DP süre | Backtracking süre | Backtracking aranan düğüm |
 |---:|---:|---:|---:|
@@ -283,14 +290,13 @@ Greedy kırmızı, DP yeşil, Backtracking mor). Renkler renk körlüğü ayrım
 | 8 | 0,0013 ms | 6,89 ms | 1.172.420 |
 | 9 | 0,0018 ms | 179,1 ms | 31.403.139 |
 | 10 | 0,0019 ms | limit aşıldı | > 40.000.000 |
-| 40 | 0,0065 ms | — | — |
+| 40 | 0,0065 ms | denenmedi | denenmedi |
 
-**Yorum:** Aranan düğüm sayısı her ek durakta ~4–27 kat artıyor (O(B^K)). Backtracking dal-sınır budamasına
-rağmen **10 durakta** pratik olarak çözülemez hale gelirken DP 40 durakta bile 0,01 ms'nin altında bitiyor. Çözülebilen
-tüm K değerlerinde iki yöntem **aynı maliyeti** buldu. Bu, dinamik programlamanın örtüşen alt problemleri bir kez
-çözmesinin somut faydasıdır.
+Aranan düğüm sayısı her yeni durakta 4 ile 27 kat arasında arttı. Backtracking, budamaya rağmen 10 durakta 40 milyon
+düğüm sınırına takıldı. Daha uzun rotalarda denemedik. DP 40 duraklı rotayı 0,0065 ms'de çözdü. Backtracking'in
+tamamlayabildiği bütün örneklerde iki yöntem aynı maliyeti buldu.
 
-### 8.4 Deney 4 — Batarya kapasitesinin etkisi (DP'nin O(K·B) olduğunun doğrulanması)
+### 8.4 Deney 4: Batarya kapasitesinin etkisi
 
 | B (kWh) | DP süre | DP bellek | Greedy süre | DP (TL) | Greedy (TL) |
 |---:|---:|---:|---:|---:|---:|
@@ -302,65 +308,69 @@ tüm K değerlerinde iki yöntem **aynı maliyeti** buldu. Bu, dinamik programla
 | 200 | 0,106 ms | 567 KB | 0,0018 ms | 2.643,93 | 3.278,51 |
 | 300 | 0,169 ms | 837 KB | 0,0020 ms | 2.622,03 | 3.058,86 |
 
-**Yorum:** K sabitken (173 durak) DP'nin belleği B ile **doğrusal** artıyor: B 7,5 kat olunca bellek 6,2 kat
-(sabit ek maliyetler nedeniyle tam 7,5 değil). Süre de genel olarak artıyor (3,3 kat), ancak ölçümler 0,2 ms'nin
-altında olduğu için dalgalıdır (örneğin B = 100, B = 80'den kısa sürmüştür); doğrusal büyümenin sağlam göstergesi
-bellektir. Greedy'nin süresi B'ye bağlı değildir (O(K)). Büyük batarya DP'ye daha fazla esneklik verdiği için
-optimal maliyet düşüyor.
+Rota aynı kaldığı için K = 173 sabittir. B 40'tan 300'e, yani 7,5 katına çıkınca DP'nin belleği 6,2 katına çıktı ve her
+adımda kapasiteyle doğrusal arttı. Oranın 7,5'in altında kalması B'den bağımsız sabit maliyetlerden kaynaklanıyor.
+
+Süre 3,3 katına çıktı ama düzenli artmadı: B = 100 ölçümü B = 80'den kısa sürdü. Bütün değerler 0,2 ms'nin altında
+olduğundan süre verisi O(K·B) büyümesini tek başına göstermeye yetmiyor. Bu deneyde bellek ölçümü daha güvenilir.
+
+Kapasite büyüdükçe DP ucuz istasyonda daha çok enerji alabildiği için toplam ücret 2.815,61 TL'den 2.622,03 TL'ye indi.
 
 ---
 
 ## 9. Hazır Fonksiyonların Gerekçesi
 
-Yönerge gereği tüm algoritmaların temel mantığı tarafımızdan kodlanmıştır. Önceki sürümde kullanılan
-`java.util.PriorityQueue` yerine kendi `MinHeap` sınıfımız yazılmıştır.
+Rota ve şarj algoritmalarının temel mantığı proje kapsamında kodlandı. İlk sürümdeki `java.util.PriorityQueue` yerine kendi
+`MinHeap` sınıfımız kullanılıyor. Kalan hazır yapılar ve kullanılma nedenleri şunlar:
 
 | Hazır yapı | Nerede | Gerekçe |
 |---|---|---|
-| `HashMap`, `HashSet` | Dijkstra, A* | Düğüm id → mesafe/ebeveyn eşlemesi. CSV'den yüklenen graflarda id'ler ardışık olmayabileceği için dizi yerine ortalama O(1) erişimli hash tablosu. Algoritmanın karar mantığını değiştirmez. |
-| `ArrayList`, `Collections.reverse` | Graf, yol kurma | Komşuluk listesi; yolun ebeveyn zincirinden geriye kurulup O(K)'de ters çevrilmesi. |
-| `Arrays.fill`, `Arrays.sort` | DP, benchmark, testler | DP tablosunu ∞ ile doldurma; medyan süre hesabı ve test beklentileri. Algoritmaların karar mantığında sıralama kullanılmaz. |
-| `List.sort` | `GraphGenerator` | Test verisi üretirken aday komşuları mesafeye göre sıralama — ölçülen algoritmalara dahil değil. |
-| `System.nanoTime`, `ThreadMXBean` | Ölçüm | Süre ve bellek ölçümü. |
-| Swing, Java2D, `HttpClient`, `ImageIO` | Arayüz | Yalnızca arayüz, grafiklerin çizimi ve harita karolarının indirilmesi. Grafikler dahil hiçbir harici kütüphane yok. |
+| `HashMap`, `HashSet` | Rota algoritmaları | Düğüm numarasını mesafeye ve ebeveyne eşler. CSV'den gelen graflarda numaralar ardışık olmayabildiği için dizi yerine ortalama O(1) erişimli tablo seçtik |
+| `ArrayList`, `Collections.reverse` | Graf, yol kurma | Komşuluk listesini tutar; hedeften geriye doğru kurulan yolu O(K) sürede ters çevirir |
+| `Arrays.fill`, `Arrays.sort` | DP, deneyler, testler | Tabloyu ∞ ile doldurur, medyanı ve testlerde beklenen sırayı bulur. Algoritmaların kararlarında sıralama yoktur |
+| `List.sort` | `GraphGenerator` | Test verisi üretirken aday komşuları mesafeye göre sıralar. Ölçülen sürelere girmez |
+| `System.nanoTime`, `ThreadMXBean` | Ölçüm | Süreyi ve belleği ölçer |
+| Swing, Java2D, `HttpClient`, `ImageIO` | Arayüz | Ekranları ve grafikleri çizer, harita görüntülerini indirir |
 
 ---
 
-## 10. Yönerge 5. Madde — Zorunlu Şartların Karşılanması
+## 10. Zorunlu Şartların Karşılanması (Yönerge, 5. Madde)
 
 | Şart | Karşılandığı yer |
 |---|---|
-| Gerçek yaşam / endüstriyel problem | EV şehirlerarası rota + şarj maliyeti; gerçek Türkiye ağı (Bölüm 1–2) |
-| En az 3 algoritma, en az 2 tasarım yaklaşımı | 6 algoritma, 4 yaklaşım: Açgözlü, Sezgisel arama, Dinamik programlama, Geri izleme (Bölüm 3) |
-| Aynı alt problem en az 2 yöntemle | Rota: Dijkstra / A* / Bellman-Ford. Şarj: Greedy / DP / Backtracking (Bölüm 3, 8) |
-| Big-O zaman ve uygun durumlarda bellek | Bölüm 4, her sınıfın başındaki açıklama, arayüzde 6. sekme (Karmaşıklık) |
-| Doğruluk, süre, çözüm kalitesi, ölçeklenebilirlik | Bölüm 5 (8 test), Bölüm 8 (4 deney, 100–50.000 düğüm) |
-| Temel mantık öğrencilerce kodlandı; hazırlar gerekçeli | Bölüm 9 |
-| Test verisi ve deney koşulları belgeli; uygulama + kod + rapor | Bölüm 2.1, 7; `benchmark_*.csv`, `benchmark_conditions.txt`; bu rapor |
+| Gerçek yaşam veya endüstri problemi | Elektrikli araçla şehirlerarası rota ve şarj maliyeti (Bölüm 1 ve 2) |
+| En az 3 algoritma, en az 2 tasarım yaklaşımı | 6 algoritma, 4 yaklaşım (Bölüm 3) |
+| Aynı alt problemin en az 2 yöntemle çözülmesi | Rota için Dijkstra, A* ve Bellman-Ford; şarj için Greedy, DP ve Backtracking (Bölüm 3 ve 8) |
+| Big-O zaman ve bellek karmaşıklığı | Bölüm 4, sınıf açıklamaları ve uygulamanın Karmaşıklık sekmesi |
+| Doğruluk, süre, çözüm kalitesi, ölçeklenebilirlik | 8 test (Bölüm 5) ve 4 deney (Bölüm 8) |
+| Temel mantığın kodlanması, hazır fonksiyonların gerekçesi | Bölüm 9 |
+| Test verisi, deney koşulları, uygulama, kod ve rapor | Bölüm 2.1 ve 7, `benchmark_*.csv`, `benchmark_conditions.txt`, kaynak kodu ve bu rapor |
 
 ---
 
 ## 11. Sınırlamalar ve Geliştirme Önerileri
 
-* Türkiye ağındaki yol mesafeleri kuş uçuşu × 1,14 ile yaklaşık hesaplanmıştır; istasyon fiyatları temsilidir.
-* Enerji modeli sabit tüketim oranı kullanır; hız, sıcaklık ve yükseklik etkileri modellenmemiştir.
-  Yükseklik eklendiğinde negatif ağırlıklı kenarlar oluşabilir — bu durumda Bellman-Ford doğrudan kullanılabilir.
-* Batarya 1 kWh adımla ayrıklaştırılmıştır; daha ince adım DP'nin doğruluğunu artırır, maliyeti O(K·B)'ye göre büyür.
-* Rota ve şarj planı iki aşamada çözülür (önce en az enerjili rota, sonra o rotada en ucuz şarj). Durum uzayını
-  (düğüm, batarya) olarak genişleten tek aşamalı bir DP/Dijkstra, daha uzun ama daha ucuz istasyonlardan geçen
-  rotaları da değerlendirebilir. Bu nedenle DP'nin optimalliği **seçilen rota için** geçerlidir. Türkiye ağında
-  60 kWh kapasite ve 20 kWh başlangıç şarjıyla 3.192 yönlü şehir çifti denendiğinde 115 çiftte başka bir rotanın toplam
-  şarj ücreti daha düşük çıkmış, 7 çiftte ise en az enerjili rota tamamlanamazken başka bir rota mümkün olmuştur.
+Rota ile şarj planını ayrı ayrı çözüyoruz: önce en az enerjili rota bulunuyor, sonra o rota üzerinde en ucuz şarj planı
+hesaplanıyor. DP'nin verdiği en düşük ücret bu yüzden yalnızca seçilen rota için geçerlidir. Bunun etkisini Türkiye ağında
+60 kWh kapasite ve 20 kWh başlangıç şarjıyla ölçtük. 3.192 yönlü şehir çiftinin 115'inde başka bir rotanın şarj ücreti daha
+düşük çıktı. 7 çiftte ise en az enerjili rota tamamlanamadı, oysa başka bir rotadan gidilebiliyordu. (Düğüm, batarya)
+çiftini tek durum sayan ortak bir arama iki sorunu da çözer; bu projede uygulamadık.
+
+Türkiye ağındaki yol mesafeleri yaklaşıktır, istasyon fiyatları da temsilidir. Enerji modeli sabit tüketim oranı kullanır;
+hızın, sıcaklığın ve yüksekliğin etkisini hesaba katmaz. Yükseklik eklenirse negatif ağırlıklı kenarlar oluşabilir. Negatif
+döngü bulunmadığı sürece rota için Bellman-Ford kullanılabilir.
+
+Bataryayı 1 kWh'den küçük adımlara bölmek yuvarlama hatasını azaltır, DP'nin süresini ve belleğini ise aynı oranda büyütür.
 
 ---
 
 ## 12. Çalıştırma
 
+IntelliJ IDEA'da `Main.java` dosyasını çalıştırmak yeterlidir. Komut satırından çalıştırmak için proje klasöründe:
+
 ```text
-# IntelliJ IDEA: Main.java -> Run
-# Komut satırı (proje klasöründe):
 javac -encoding UTF-8 -d out *.java
 java -cp out Main              # Arayüz
 java -cp out AlgorithmTests    # Doğruluk testleri
-java -cp out BenchmarkRunner   # Deneyleri çalıştırıp CSV dosyalarını üretir
+java -cp out BenchmarkRunner   # Deneyler (CSV dosyalarını yeniden yazar)
 ```

@@ -517,12 +517,12 @@ public class EvPlannerGUI extends JFrame {
         batteryHint.setText(String.format("Başlangıç doluluk: %%%s", UiTheme.fmt(Math.min(100, 100 * initBat / maxBat), 0)));
 
         if (initBat > maxBat) {
-            resultBanner.show("<b>Mevcut şarj (" + UiTheme.fmt(initBat, 0) + " kWh) kapasiteden ("
-                    + UiTheme.fmt(maxBat, 0) + " kWh) büyük olamaz.</b>", UiTheme.WARNING_SOFT, UiTheme.WARNING);
+            showInvalidInput(so.id, to.id, "<b>Başlangıç şarjı (" + UiTheme.fmt(initBat, 0) + " kWh) kapasiteden ("
+                    + UiTheme.fmt(maxBat, 0) + " kWh) büyük olamaz.</b>");
             return;
         }
         if (so.id == to.id) {
-            resultBanner.show("<b>Kalkış ve varış aynı.</b> Farklı bir varış noktası seçin.", UiTheme.WARNING_SOFT, UiTheme.WARNING);
+            showInvalidInput(so.id, to.id, "<b>Kalkış ve varış aynı.</b> Farklı bir varış noktası seçin.");
             return;
         }
 
@@ -531,6 +531,20 @@ public class EvPlannerGUI extends JFrame {
         comparePage.update(snapshot);
         dpPage.update(snapshot);
         turkeyMapPanel.setRouteAndPlan(so.id, to.id, snapshot.aStar, snapshot.dp);
+    }
+
+    /** Geçersiz girişte uyarıyı gösterir ve önceki rotanın sonuçlarını tüm sekmelerden temizler. */
+    private void showInvalidInput(int startId, int targetId, String html) {
+        snapshot = null;
+        resultSubtitle.setText("Hesaplanmış plan yok  ·  " + networkLabel);
+        for (UiTheme.StatTile t : new UiTheme.StatTile[]{tDistance, tEnergy, tCost, tStops}) {
+            t.set("–", "", "");
+        }
+        stopsModel.setRowCount(0);
+        resultBanner.show(html, UiTheme.WARNING_SOFT, UiTheme.WARNING);
+        comparePage.clear("Hesaplanmış rota yok", html, UiTheme.WARNING_SOFT, UiTheme.WARNING);
+        dpPage.update((PlanSnapshot) null);
+        turkeyMapPanel.setRouteAndPlan(startId, targetId, null, null);
     }
 
     private void updatePlannerView(PlanSnapshot s) {

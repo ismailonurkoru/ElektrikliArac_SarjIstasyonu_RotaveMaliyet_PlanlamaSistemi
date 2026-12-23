@@ -84,7 +84,8 @@ public class DpTablePage extends JPanel {
     public void update(PlanSnapshot s) {
         if (s == null || s.dp == null || !s.dp.isFeasible() || s.dp.getDpTable() == null) {
             heatTitle.setText("DP tablosu");
-            statsLabel.setText("Bu rota için geçerli bir DP planı yok (rota yok veya batarya yetersiz).");
+            statsLabel.setText(s == null ? "Hesaplanmış plan yok. Rota Planla sekmesindeki seçimleri kontrol edin."
+                    : "Bu rota için geçerli bir DP planı yok (rota yok veya batarya yetersiz).");
             heatmap.setData(null, null, null);
             tK.set("–", "", "");
             tB.set("–", "", "");

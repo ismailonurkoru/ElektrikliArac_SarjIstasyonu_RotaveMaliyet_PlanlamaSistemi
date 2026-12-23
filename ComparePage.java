@@ -135,16 +135,40 @@ public class ComparePage extends JPanel {
         return d;
     }
 
+    /** Önceki rotanın tüm sonuçlarını siler ve nedenini iki görünümde de gösterir. */
+    public void clear(String title, String html, Color bg, Color accent) {
+        routeTitle.setText(title);
+        routeSub.setText(" ");
+        routeBanner.show(html, bg, accent);
+        chargeBanner.show(html, bg, accent);
+        for (AlgoCard c : new AlgoCard[]{dCard, aCard, bCard, gCard, pCard}) {
+            c.set("–", "", "sonuç yok", false);
+        }
+        clearBars(mNodes, "Taranan düğüm");
+        clearBars(mRelax, "Kenar gevşetme");
+        clearBars(mTime, "Çalışma süresi");
+        clearBars(mMem, "Ayrılan bellek");
+        clearBars(mCost, "Toplam şarj ücreti");
+        clearBars(mCTime, "Çalışma süresi");
+        clearBars(mCMem, "Ayrılan bellek");
+        battery.setData(List.of(), 0, List.of(), List.of(), List.of());
+        animation.update((PlanSnapshot) null);
+    }
+
+    private static void clearBars(Charts.MetricBars bars, String title) {
+        bars.setData(title, "", new String[0], new Color[0], new double[0], new String[0], true);
+    }
+
     public void update(PlanSnapshot s) {
         if (s == null) {
             return;
         }
-        routeTitle.setText(s.startName() + "  →  " + s.targetName());
+        String title = s.startName() + "  →  " + s.targetName();
         if (!s.routeFound()) {
-            routeSub.setText("Bu iki nokta arasında yol yok.");
-            routeBanner.show("<b>Rota bulunamadı.</b> Graf bu iki noktayı birbirine bağlamıyor.", UiTheme.DANGER_SOFT, UiTheme.DANGER);
+            clear(title, "<b>Rota bulunamadı.</b> Graf bu iki noktayı birbirine bağlamıyor.", UiTheme.DANGER_SOFT, UiTheme.DANGER);
             return;
         }
+        routeTitle.setText(title);
         animation.update(s);
         RouteResult d = s.dijkstra;
         RouteResult a = s.aStar;
